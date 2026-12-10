@@ -1,8 +1,8 @@
 // Порт QrCode.dc.html, но с настоящей матрицей QR.
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { qrGeom, type QrOpts } from '../lib/qr';
 
-export function QrCode({ text, size = 240, o, aria }: { text: string; size?: number; o: QrOpts; aria?: string }) {
+export function QrCode({ text, size = 240, o, aria, logoNode }: { text: string; size?: number; o: QrOpts; aria?: string; /** Свой логотип в центре вместо «qr2» (нужен o.logo: ECC H, модули очищены). */ logoNode?: ReactNode }) {
   const g = useMemo(() => qrGeom(text, o), [text, o.style, o.eyes, o.logo]);
   const eye = o.eye || o.fg;
   const lp = Math.round((size * g.logoBox) / g.total);
@@ -17,7 +17,7 @@ export function QrCode({ text, size = 240, o, aria }: { text: string; size?: num
         </svg>
         {o.logo && (
           <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: lp, height: lp, transform: 'translate(-50%, -50%)', display: 'grid', placeItems: 'center', background: o.bg }}>
-            <span style={{ display: 'grid', placeItems: 'center', width: '86%', height: '86%', borderRadius: 4, background: o.fg, color: o.bg, fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: Math.max(8, Math.round(lp * 0.3)) }}>qr2</span>
+            {logoNode ? <span style={{ display: 'grid', placeItems: 'center', width: '86%', height: '86%', borderRadius: '22%', overflow: 'hidden' }}>{logoNode}</span> : <span style={{ display: 'grid', placeItems: 'center', width: '86%', height: '86%', borderRadius: 4, background: o.fg, color: o.bg, fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: Math.max(8, Math.round(lp * 0.3)) }}>qr2</span>}
           </div>
         )}
       </div>

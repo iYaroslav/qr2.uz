@@ -101,6 +101,20 @@ const CLICKS = [620, 710, 680, 905, 860, 790, 1020, 980, 870, 940, 1110, 1060, 9
 const SCANS = [180, 210, 190, 260, 240, 230, 300, 280, 250, 270, 310, 290, 220, 174];
 const REGIONS = { tc: 38, to: 11, sa: 9, fe: 8, an: 6, nm: 5, bu: 4, qa: 4, su: 3, xo: 3, na: 2, ji: 2, si: 1.5, kk: 1.5 };
 const HERO_QR = { ...QR_DEFAULTS, eyes: 'rounded' as const };
+const CAFE_QR = { ...HERO_QR, logo: true };
+/** Логотип вымышленной чайханы «Чайник»: круг и силуэт чайника. */
+const CafeLogo = () => (
+  <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true" focusable="false" style={{ display: 'block' }}>
+    <circle cx="12" cy="12" r="12" fill="#0f766e" />
+    <g fill="#fff">
+      <circle cx="12" cy="5.6" r="1.2" />
+      <path d="M8.2 8.2h7.6l.4.9H7.8z" />
+      <path d="M7.4 9.9h9.2c.9 1 1.3 2.2 1.3 3.5 0 2.2-1.3 3.9-2.7 4.3H8.8C7.4 17.3 6.1 15.6 6.1 13.4c0-1.3.4-2.5 1.3-3.5z" />
+      <path d="M17.6 11.2h.7c1.2 0 2 .8 2 1.9v.3h-1.3l-.2-.6c-.1-.2-.3-.3-.5-.3h-.7z" />
+      <path d="M6.3 11.4 3.6 9.7c-.4-.2-.8.2-.5.6l1.6 2.7c.3.5.7.7 1.3.7h.6z" />
+    </g>
+  </svg>
+);
 
 function PlansShort() {
   const t = useT(T);
@@ -168,7 +182,7 @@ export default function Main() {
                     <span className="row g2"><span className="mono acc" style={{ fontSize: 13 }}>qr2.uz/menu-cafe</span><span className="chip-tasix"><I n="network" />TAS-IX</span></span>
                   </div>
                   <div className="qrthumb shrink0" style={{ padding: 6, background: '#ffffff', border: '1px solid var(--border)' }}>
-                    <QrCode text="https://qr2.uz/menu-cafe?qr" size={56} o={HERO_QR} aria="" />
+                    <QrCode text="https://qr2.uz/menu-cafe?qr" size={64} o={CAFE_QR} logoNode={<CafeLogo />} aria="" />
                   </div>
                 </div>
                 <div className="card-b col g4">
