@@ -47,10 +47,10 @@ const T = {
     faqTitle: 'Вопросы и ответы', faqSub: 'Не нашли ответ — напишите в поддержку.',
     faq: [
       ['Чем QR2.uz отличается от других сокращателей?', 'Сервис работает внутри TAS-IX, интерфейс и поддержка на русском и узбекском, оплата через Click, Payme, Uzum или по счёту для юрлиц.'],
-      ['Можно ли сократить ссылку без регистрации?', 'Нет. Ссылки создаются только в кабинете — так у каждой ссылки есть владелец, статистика и возможность её отключить. Регистрация по номеру телефона занимает минуту.'],
-      ['Куда могут вести ссылки?', 'На любой сайт. Мы проверяем адреса на фишинг и вредоносное ПО и блокируем опасные.'],
+      ['Можно ли сократить ссылку без регистрации?', 'Нет. Ссылки создаются только в кабинете — так у каждой ссылки есть владелец, статистика и возможность её отключить. Регистрация по телефону, через Google, Telegram или почту занимает минуту.'],
+      ['Куда могут вести ссылки?', 'На любой сайт, кроме фишинговых, вредоносных и запрещённых законом. На опасную ссылку можно пожаловаться — мы проверим её и заблокируем, если она нарушает правила.'],
       ['Можно ли поменять адрес после печати QR?', 'Да. QR ведёт на короткую ссылку, а её назначение меняется в кабинете — тираж перепечатывать не нужно.'],
-      ['Как оплатить юрлицу?', 'Выберите «Оплата по счёту», укажите название, ИНН и адрес — счёт придёт в PDF на почту.'],
+      ['Как оплатить юрлицу?', 'Оплата по счёту для юрлиц и ИП на тарифах «Бизнес» и «Про» появится вместе с подключением оплаты. Пока напишите на support@qr2.uz.'],
     ] as [string, string][],
   },
   uz: {
@@ -87,10 +87,10 @@ const T = {
     faqTitle: 'Savol va javoblar', faqSub: 'Javob topmadingizmi — yordam xizmatiga yozing.',
     faq: [
       ['QR2.uz boshqa qisqartirgichlardan nimasi bilan farq qiladi?', 'Servis TAS-IX ichida ishlaydi, interfeys va yordam rus va o‘zbek tillarida, to‘lov Click, Payme, Uzum yoki yuridik shaxslar uchun hisob-faktura orqali.'],
-      ['Ro‘yxatdan o‘tmasdan havolani qisqartirsa bo‘ladimi?', 'Yo‘q. Havolalar faqat kabinetda yaratiladi — shunda har bir havolaning egasi, statistikasi va uni o‘chirish imkoniyati bor. Telefon raqami orqali ro‘yxatdan o‘tish bir daqiqa oladi.'],
-      ['Havolalar qayerga olib borishi mumkin?', 'Istalgan saytga. Biz manzillarni fishing va zararli dasturlarga tekshiramiz va xavflilarini bloklaymiz.'],
+      ['Ro‘yxatdan o‘tmasdan havolani qisqartirsa bo‘ladimi?', 'Yo‘q. Havolalar faqat kabinetda yaratiladi — shunda har bir havolaning egasi, statistikasi va uni o‘chirish imkoniyati bor. Telefon, Google, Telegram yoki pochta orqali ro‘yxatdan o‘tish bir daqiqa oladi.'],
+      ['Havolalar qayerga olib borishi mumkin?', 'Istalgan saytga — fishing, zararli va qonun bilan taqiqlangan saytlardan tashqari. Xavfli havola ustidan shikoyat qilish mumkin — biz uni tekshiramiz va qoidalarni buzsa, bloklaymiz.'],
       ['QR chop etilgandan keyin manzilni o‘zgartirsa bo‘ladimi?', 'Ha. QR qisqa havolaga olib boradi, uning manzili kabinetda o‘zgartiriladi — qayta chop etish shart emas.'],
-      ['Yuridik shaxs qanday to‘laydi?', '«Hisob-faktura orqali to‘lov»ni tanlang, nomi, STIR va manzilni kiriting — hisob PDF ko‘rinishida pochtaga keladi.'],
+      ['Yuridik shaxs qanday to‘laydi?', '«Biznes» va «Pro» tariflarida yuridik shaxslar va YaTT uchun hisob-faktura orqali to‘lash imkoniyati to‘lovlar ulangandan keyin paydo bo‘ladi. Hozircha support@qr2.uz manziliga yozing.'],
     ] as [string, string][],
   },
 };
