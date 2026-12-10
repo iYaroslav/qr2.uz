@@ -5,7 +5,7 @@ import { Dialog as D } from 'radix-ui';
 import { usePrefs, useT } from '../lib/prefs';
 import { useAuth, useMe } from '../lib/auth';
 import { api, type LinksPage } from '../lib/api';
-import { fmtPhone, fmtNum } from '../lib/format';
+import { fmtPhone, fmtNum, userLabel } from '../lib/format';
 import { I, Logo, Menu, MenuItem, MenuSep } from './ui';
 import { Toasts } from '../lib/toast';
 import { ThemeSeg } from './Public';
@@ -196,9 +196,9 @@ function Topbar({ onSearch, onMenu }: { onSearch(): void; onMenu(): void }) {
         <button type="button" className="btn btn-ghost btn-sm dk tap" onClick={toggleLang} aria-label={t.langAria}><I n="langs" /><span className="mono">{t.langCode}</span></button>
         <ThemeSeg />
         <Menu width={280} trigger={
-          <button type="button" className="btn btn-ghost btn-sm tap" style={{ padding: '0 4px' }} aria-label={t.profile}><span className="avatar">{initials(me.user.name, me.user.phone)}</span><I n="chev-d" s={12} className="dk muted" /></button>
+          <button type="button" className="btn btn-ghost btn-sm tap" style={{ padding: '0 4px' }} aria-label={t.profile}><span className="avatar">{initials(me.user.name, me.user.phone ?? (me.user.email ?? '?').slice(0, 1).toUpperCase())}</span><I n="chev-d" s={12} className="dk muted" /></button>
         }>
-          <div className="col g1 p3"><p className="fw6">{me.user.name || fmtPhone(me.user.phone)}</p><p className="t12 muted mono">{fmtPhone(me.user.phone)}</p></div>
+          <div className="col g1 p3"><p className="fw6">{userLabel(me.user)}</p><p className="t12 muted mono">{fmtPhone(me.user.phone) || me.user.email}</p></div>
           <MenuSep />
           <MenuItem asChild><Link to="/app/settings" className="menu-item"><I n="settings" />{t.settings}</Link></MenuItem>
           <MenuItem className="menu-item danger" onSelect={() => { logout().then(() => nav('/login'), (e) => console.error('logout', e)); }}><I n="logout" />{t.logout}</MenuItem>

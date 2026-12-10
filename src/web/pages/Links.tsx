@@ -8,7 +8,7 @@ import { api, ApiErr, type Link as LinkT, type LinksPage } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { errText } from '../lib/errors';
 import { toast } from '../lib/toast';
-import { fmtDate, fmtNum, fmtPhone } from '../lib/format';
+import { fmtDate, fmtNum, userLabel } from '../lib/format';
 import { slugProblem } from '../../shared/slug';
 import { BADGES, csvBuild, csvParse, downloadText, normalizeUrl, plural, shortLabel, tashTs, urlProblem, type LinkX } from '../lib/links-util';
 import { CopyBtn, I, Modal } from '../components/ui';
@@ -134,7 +134,7 @@ export default function Links(_props: Record<string, unknown>) {
     toast(t.exported);
   };
 
-  const who = me.user.company || me.user.name || fmtPhone(me.user.phone);
+  const who = me.user.company || userLabel(me.user);
   const totalAll = me.usage.linksTotal;
   const statusOpts: [string, string][] = [['all', t.allStatuses], ['active', BADGES.active[lang]], ['expired', BADGES.expired[lang]], ['disabled', BADGES.disabled[lang]], ['blocked', BADGES.blocked[lang]], ['protected', BADGES.password[lang]]];
   const tagsAll = data?.tags ?? [];

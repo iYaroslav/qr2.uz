@@ -1,11 +1,13 @@
-// Вход и регистрация — порт prototype/Auth.dc.html. Сейчас API умеет вход по телефону и паролю
-// (POST /api/auth/login, /api/auth/register); SMS-код, Telegram и Google включатся, когда появятся ключи
-// (флаги в GET /api/config). После регистрации — знакомство: имя и язык → PATCH /api/me.
-import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+// Вход и регистрация — порт prototype/Auth.dc.html. Способы: Google и Telegram (редирект через /api/auth/<p>/start),
+// одноразовая ссылка на почту (POST /api/auth/email → экран «Письмо отправлено»), телефон и пароль
+// (POST /api/auth/login, /api/auth/register). Кнопка провайдера активна, только если он включён (GET /api/config).
+// Возврат от провайдеров и ссылки из письма — AuthCallback (/auth/google|telegram|email). Новый аккаунт —
+// только с согласием на оферту и политику; после регистрации — знакомство: имя и язык → PATCH /api/me.
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { usePrefs, useT, type Lang } from '../lib/prefs';
-import { useAuth } from '../lib/auth';
-import { api, ApiErr, type Me } from '../lib/api';
+import { startExternal, useAuth } from '../lib/auth';
+import { api, ApiErr, type AuthOutcome, type Me } from '../lib/api';
 import { errText } from '../lib/errors';
 import { maskPhone } from '../lib/format';
 import { I, Logo } from '../components/ui';
@@ -15,42 +17,97 @@ import '../styles/pages-public.css';
 const T = {
   ru: {
     docLogin: 'Вход — QR2.uz', docSignup: 'Регистрация — QR2.uz',
-    title: 'Вход в QR2.uz', subtitle: 'Введите номер телефона и пароль от кабинета.',
-    sTitle: 'Регистрация в QR2.uz', sSubtitle: 'Номер телефона будет логином. Пароль — не короче 8 символов.',
+    title: 'Вход в QR2.uz', subtitle: 'Выберите удобный способ входа.', subtitlePhone: 'Введите номер телефона и пароль от кабинета.',
+    sTitle: 'Регистрация в QR2.uz', sSubtitle: 'Выберите удобный способ регистрации.', sSubtitlePhone: 'Номер телефона будет логином. Пароль — не короче 8 символов.',
     phone: 'Номер телефона', phoneHelp: 'Только номера операторов Узбекистана', phoneErr: 'Введите 9 цифр номера после +998',
     password: 'Пароль', newPassword: 'Придумайте пароль', pwHelp: 'Не короче 8 символов', pwEmpty: 'Введите пароль', show: 'Показать пароль', hide: 'Скрыть пароль',
     login: 'Войти', signup: 'Создать аккаунт', noAccount: 'Нет аккаунта?', toSignup: 'Зарегистрироваться', hasAccount: 'Уже есть аккаунт?', toLogin: 'Войти',
-    or: 'или', soon: 'Вход через Telegram и Google появится позже', unavailable: 'скоро',
+    or: 'или', orPhone: 'или по номеру телефона', soon: 'Вход через Telegram и Google появится позже', unavailable: 'скоро',
+    email: 'Почта', emailPh: 'name@company.uz', emailErr: 'Проверьте адрес почты', getLink: 'Получить ссылку для входа',
+    sentTitle: 'Письмо отправлено', sentText: 'Мы отправили ссылку для входа на', sentTtl: 'Ссылка действует 15 минут и сработает один раз. Не пришло — проверьте папку «Спам».',
+    resend: 'Отправить ещё раз', resendIn: 'Отправить ещё раз через', changeEmail: 'Другой способ входа', resent: 'Письмо отправлено ещё раз',
     consentA: 'Я принимаю условия', offer: 'публичной оферты', consentB: 'и', privacy: 'политики конфиденциальности', consentErr: 'Без согласия зарегистрироваться нельзя',
     offerA: 'Продолжая, вы принимаете условия', offerB: 'и', privacyL: 'политики конфиденциальности',
     lockTitle: 'Слишком много попыток', lockText: 'Вход временно заблокирован на 15 минут. Попробуйте позже.',
     okTitle: 'Аккаунт создан', okText: 'Остался один шаг — расскажите немного о себе.', continue: 'Продолжить',
     onbStep: 'Шаг 1 из 1', onbTitle: 'Давайте познакомимся', onbSub: 'Имя будет видно в кабинете. Всё можно изменить в настройках.',
     name: 'Как к вам обращаться', namePh: 'Например, Дилноза', lang: 'Язык интерфейса', skip: 'Пропустить', finish: 'Перейти в кабинет',
+    checking: 'Проверяем вход…', failTitle: 'Не удалось войти', toLoginBtn: 'Ко входу',
+    pendTitle: 'Создать аккаунт?', pendText: (who: string) => `Аккаунта для ${who} в QR2.uz ещё нет. Создадим новый — примите условия, чтобы продолжить.`,
+    pendCreate: 'Создать аккаунт', pendHave: 'Уже есть аккаунт с телефоном? Войдите по номеру и привяжите этот способ в настройках.',
+    via: { google: 'Google', telegram: 'Telegram', email: 'почты' } as Record<string, string>,
   },
   uz: {
     docLogin: 'Kirish — QR2.uz', docSignup: 'Ro‘yxatdan o‘tish — QR2.uz',
-    title: 'QR2.uz’ga kirish', subtitle: 'Telefon raqamingiz va kabinet parolini kiriting.',
-    sTitle: 'QR2.uz’da ro‘yxatdan o‘tish', sSubtitle: 'Telefon raqami login bo‘ladi. Parol kamida 8 ta belgidan iborat bo‘lsin.',
+    title: 'QR2.uz’ga kirish', subtitle: 'Qulay kirish usulini tanlang.', subtitlePhone: 'Telefon raqamingiz va kabinet parolini kiriting.',
+    sTitle: 'QR2.uz’da ro‘yxatdan o‘tish', sSubtitle: 'Ro‘yxatdan o‘tishning qulay usulini tanlang.', sSubtitlePhone: 'Telefon raqami login bo‘ladi. Parol kamida 8 ta belgidan iborat bo‘lsin.',
     phone: 'Telefon raqami', phoneHelp: 'Faqat O‘zbekiston operatorlari raqamlari', phoneErr: '+998 dan keyin raqamning 9 ta raqamini kiriting',
     password: 'Parol', newPassword: 'Parol o‘ylab toping', pwHelp: 'Kamida 8 ta belgi', pwEmpty: 'Parolni kiriting', show: 'Parolni ko‘rsatish', hide: 'Parolni yashirish',
     login: 'Kirish', signup: 'Akkaunt yaratish', noAccount: 'Akkauntingiz yo‘qmi?', toSignup: 'Ro‘yxatdan o‘tish', hasAccount: 'Akkauntingiz bormi?', toLogin: 'Kirish',
-    or: 'yoki', soon: 'Telegram va Google orqali kirish keyinroq qo‘shiladi', unavailable: 'tez orada',
+    or: 'yoki', orPhone: 'yoki telefon raqami orqali', soon: 'Telegram va Google orqali kirish keyinroq qo‘shiladi', unavailable: 'tez orada',
+    email: 'Pochta', emailPh: 'name@company.uz', emailErr: 'Pochta manzilini tekshiring', getLink: 'Kirish havolasini olish',
+    sentTitle: 'Xat yuborildi', sentText: 'Kirish havolasini quyidagi manzilga yubordik:', sentTtl: 'Havola 15 daqiqa amal qiladi va bir marta ishlaydi. Kelmadimi — «Spam» papkasini tekshiring.',
+    resend: 'Qayta yuborish', resendIn: 'Qayta yuborish', changeEmail: 'Boshqa kirish usuli', resent: 'Xat qayta yuborildi',
     consentA: 'Men', offer: 'ommaviy oferta', consentB: 'va', privacy: 'maxfiylik siyosati shartlarini qabul qilaman', consentErr: 'Roziliksiz ro‘yxatdan o‘tib bo‘lmaydi',
     offerA: 'Davom etish orqali siz', offerB: 'va', privacyL: 'maxfiylik siyosati shartlarini qabul qilasiz',
     lockTitle: 'Urinishlar juda ko‘p', lockText: 'Kirish 15 daqiqaga vaqtincha bloklandi. Keyinroq urinib ko‘ring.',
     okTitle: 'Akkaunt yaratildi', okText: 'Bitta qadam qoldi — o‘zingiz haqingizda biroz aytib bering.', continue: 'Davom etish',
     onbStep: '1-qadam, jami 1', onbTitle: 'Keling, tanishamiz', onbSub: 'Ism kabinetda ko‘rinadi. Hammasini sozlamalarda o‘zgartirish mumkin.',
     name: 'Sizga qanday murojaat qilaylik', namePh: 'Masalan, Dilnoza', lang: 'Interfeys tili', skip: 'O‘tkazib yuborish', finish: 'Kabinetga o‘tish',
+    checking: 'Kirish tekshirilmoqda…', failTitle: 'Kirib bo‘lmadi', toLoginBtn: 'Kirishga qaytish',
+    pendTitle: 'Akkaunt yaratilsinmi?', pendText: (who: string) => `QR2.uz’da ${who} uchun akkaunt hali yo‘q. Yangisini yaratamiz — davom etish uchun shartlarni qabul qiling.`,
+    pendCreate: 'Akkaunt yaratish', pendHave: 'Telefon raqamli akkauntingiz bormi? Raqam orqali kiring va bu usulni sozlamalarda ulang.',
+    via: { google: 'Google', telegram: 'Telegram', email: 'pochta' } as Record<string, string>,
   },
 };
+type TT = typeof T.ru;
 
-/** ?next= — только свои пути (не «//evil», не «https://…»). */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_SEC = 60;
+
+/** ?next= — только свои пути: «/…», не «//…», без «\» и пробельных символов. */
 function safeNext(v: string | null): string {
-  return v && v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\') ? v : '/app';
+  return v && /^\/(?![/\\])[^\s\\]*$/.test(v) ? v : '/app';
 }
 
-type Step = 'form' | 'ok' | 'onb';
+function AuthShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="stage" style={{ display: 'flex', flexDirection: 'column', background: 'var(--surface)' }}>
+      <header className="pub-h" style={{ background: 'transparent', borderBottom: 0 }}>
+        <div className="container row g2">
+          <Logo />
+          <div className="row g1 mla"><LangThemeButtons /></div>
+        </div>
+      </header>
+      <main style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '32px 16px 64px' }}>
+        <div className="card auth-card">{children}</div>
+      </main>
+    </div>
+  );
+}
+
+function Consent({ t, checked, onChange, err, id = 'cs' }: { t: TT; checked: boolean; onChange(v: boolean): void; err: boolean; id?: string }) {
+  return (
+    <div className="field">
+      <label className="auth-check">
+        <input type="checkbox" className="check" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={err} aria-describedby={err ? id + '-e' : undefined} />
+        <span>{t.consentA} <Link to="/terms" target="_blank">{t.offer}</Link> {t.consentB} <Link to="/privacy" target="_blank">{t.privacy}</Link></span>
+      </label>
+      {err && <p className="ferr" id={id + '-e'}><I n="alert" s={12} />{t.consentErr}</p>}
+    </div>
+  );
+}
+
+function Created({ t, onContinue }: { t: TT; onContinue(): void }) {
+  return (
+    <div className="card-b col g4" style={{ padding: '48px 32px', alignItems: 'center', textAlign: 'center' }} role="status">
+      <span className="stub-ico" style={{ color: 'var(--success)' }}><I n="ok" s={24} /></span>
+      <p className="t20 fw6">{t.okTitle}</p>
+      <p className="muted">{t.okText}</p>
+      <button type="button" className="btn btn-primary w100" onClick={onContinue} autoFocus>{t.continue}</button>
+    </div>
+  );
+}
 
 function Onboarding({ next, me }: { next: string; me: Me }) {
   const t = useT(T);
@@ -97,6 +154,35 @@ function Onboarding({ next, me }: { next: string; me: Me }) {
   );
 }
 
+/** Экран «Письмо отправлено» с повторной отправкой не чаще раза в минуту. */
+function EmailSent({ t, email, onResend, onBack }: { t: TT; email: string; onResend(): Promise<void>; onBack(): void }) {
+  const [left, setLeft] = useState(RESEND_SEC);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (left <= 0) return;
+    const id = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(id);
+  }, [left]);
+  const resend = async () => {
+    setBusy(true);
+    try { await onResend(); setLeft(RESEND_SEC); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card-b col g4" style={{ padding: '48px 32px', alignItems: 'center', textAlign: 'center' }} role="status">
+      <span className="stub-ico acc"><I n="mail" s={24} /></span>
+      <h1 className="t20 fw6">{t.sentTitle}</h1>
+      <p className="muted">{t.sentText} <span className="fw6" style={{ wordBreak: 'break-all', color: 'var(--foreground)' }}>{email}</span></p>
+      <p className="t12 muted">{t.sentTtl}</p>
+      <button type="button" className="btn btn-outline w100" onClick={() => void resend()} disabled={left > 0 || busy}>
+        {busy && <I n="loader" className="spin" />}{left > 0 ? <span className="tnum">{t.resendIn} {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span> : t.resend}
+      </button>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}><I n="arrow-l" />{t.changeEmail}</button>
+    </div>
+  );
+}
+
+type Step = 'form' | 'sent' | 'ok' | 'onb';
+
 export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const t = useT(T);
   const { lang } = usePrefs();
@@ -119,11 +205,56 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const [locked, setLocked] = useState(false);
   const [phoneTaken, setPhoneTaken] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState('');
+  const [emailErr, setEmailErr] = useState('');
+  const [emailBusy, setEmailBusy] = useState(false);
+  const consentRef = useRef<HTMLDivElement>(null);
 
   // уже вошли — сразу в кабинет (но не посреди знакомства после регистрации)
   if (!loading && me && step === 'form') return <Navigate to={next} replace />;
 
-  const resetErrs = () => { setPhoneErr(''); setPhoneTaken(false); setPwErr(''); setConsentErr(false); setFormErr(''); };
+  const google = !!config?.auth.google, telegram = !!config?.auth.telegram, mailOn = !!config?.auth.email;
+  const extOn = google || telegram || mailOn;
+  const keepNext = params.get('next') ? '?next=' + encodeURIComponent(next) : '';
+
+  const resetErrs = () => { setPhoneErr(''); setPhoneTaken(false); setPwErr(''); setConsentErr(false); setFormErr(''); setEmailErr(''); };
+
+  /** На регистрации любой способ — только с галочкой согласия. */
+  const needConsent = (): boolean => {
+    if (!signup || consent) return false;
+    setConsentErr(true);
+    consentRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return true;
+  };
+
+  const external = (p: 'google' | 'telegram') => {
+    resetErrs();
+    if (needConsent()) return;
+    startExternal(p, { next, consent: signup && consent, lang });
+  };
+
+  const sendLink = async () => {
+    await api.post('/auth/email', { email: email.trim(), lang, next, ...(signup ? { consent: true } : {}) });
+  };
+
+  const submitEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    resetErrs();
+    const bad = !EMAIL_RE.test(email.trim());
+    if (bad) setEmailErr(t.emailErr);
+    if (needConsent() || bad) return;
+    setEmailBusy(true);
+    try {
+      await sendLink();
+      setStep('sent');
+    } catch (x) {
+      const code = x instanceof ApiErr ? x.code : '';
+      if (code !== 'rate_limited' && code !== 'email_invalid') console.error('magic link', x);
+      setEmailErr(errText(x, lang));
+    } finally {
+      setEmailBusy(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -133,7 +264,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
     if (digits.length !== 9) { setPhoneErr(t.phoneErr); bad = true; }
     if (!password) { setPwErr(t.pwEmpty); bad = true; }
     else if (signup && password.length < 8) { setPwErr(errText(new ApiErr(422, 'password_short'), lang)); bad = true; }
-    if (signup && !consent) { setConsentErr(true); bad = true; }
+    if (needConsent()) bad = true;
     if (bad) return;
     setBusy(true);
     try {
@@ -153,95 +284,246 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
     }
   };
 
-  const extOn = !!config && (config.auth.telegram || config.auth.google);
+  const extButtons = (
+    <div className="col g2">
+      <div className="grid c2 g2">
+        <button type="button" className="btn btn-outline btn-lg" disabled={!telegram} title={telegram ? undefined : t.soon} onClick={() => external('telegram')}><I n="send" />Telegram</button>
+        <button type="button" className="btn btn-outline btn-lg" disabled={!google} title={google ? undefined : t.soon} onClick={() => external('google')}><span className="mono fw7" aria-hidden="true">G</span>Google</button>
+      </div>
+      {!google && !telegram && <p className="t12 muted center">{t.soon}</p>}
+    </div>
+  );
+
+  const emailForm = mailOn && (
+    <form className="col g3" onSubmit={submitEmail} noValidate>
+      <div className="field">
+        <label className="label" htmlFor="em">{t.email}</label>
+        <input id="em" type="email" inputMode="email" autoComplete="email" className={'input' + (emailErr ? ' is-error' : '')} placeholder={t.emailPh} value={email} maxLength={200}
+          onChange={(e) => { setEmail(e.target.value); setEmailErr(''); }} aria-invalid={!!emailErr} aria-describedby={emailErr ? 'em-e' : undefined} style={{ fontSize: 16, height: 46 }} />
+        {emailErr && <p className="ferr" id="em-e"><I n="alert" s={12} />{emailErr}</p>}
+      </div>
+      <button type="submit" className="btn btn-outline btn-lg w100" disabled={emailBusy}>{emailBusy ? <I n="loader" className="spin" /> : <I n="mail" />}{t.getLink}</button>
+    </form>
+  );
+
+  const phoneForm = (
+    <form className="col g6" onSubmit={submit} noValidate>
+      <div className="col g4">
+        <div className="field">
+          <label className="label" htmlFor="ph">{t.phone}</label>
+          <div className={'ig' + (phoneErr ? ' is-error' : '')}>
+            <span className="add mono">+998</span>
+            <input id="ph" type="tel" inputMode="numeric" autoComplete="tel-national" className="mono" placeholder="90 123-45-67" value={phone}
+              onChange={(e) => { setPhone(maskPhone(e.target.value).slice(5)); setPhoneErr(''); setPhoneTaken(false); setLocked(false); }}
+              aria-invalid={!!phoneErr} aria-describedby="ph-h" style={{ fontSize: 16, height: 46 }} />
+          </div>
+          {phoneErr ? (
+            <p className="ferr" id="ph-h"><I n="alert" s={12} />{phoneErr}{phoneTaken && <> <Link to={'/login' + keepNext}>{t.toLogin}</Link></>}</p>
+          ) : <p className="help" id="ph-h">{t.phoneHelp}</p>}
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="pw">{signup ? t.newPassword : t.password}</label>
+          <div className={'ig' + (pwErr ? ' is-error' : '')}>
+            <input id="pw" type={showPw ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} value={password} maxLength={128}
+              onChange={(e) => { setPassword(e.target.value); setPwErr(''); }} aria-invalid={!!pwErr} aria-describedby="pw-h" style={{ fontSize: 16, height: 46 }} />
+            <button type="button" className="btn btn-ghost btn-icon ig-btn" onClick={() => setShowPw(!showPw)} aria-label={showPw ? t.hide : t.show} aria-pressed={showPw}><I n={showPw ? 'eye-off' : 'eye'} /></button>
+          </div>
+          {pwErr ? <p className="ferr" id="pw-h"><I n="alert" s={12} />{pwErr}</p> : signup ? <p className="help" id="pw-h">{t.pwHelp}</p> : <span id="pw-h" hidden />}
+        </div>
+
+        {signup && !extOn && <div ref={consentRef}><Consent t={t} checked={consent} onChange={(v) => { setConsent(v); setConsentErr(false); }} err={consentErr} /></div>}
+      </div>
+
+      {locked && <div className="alert a-err" role="alert"><I n="lock" /><div className="col g1"><p className="fw6">{t.lockTitle}</p><p className="muted">{t.lockText}</p></div></div>}
+      {formErr && <div className="alert a-err" role="alert"><I n="alert" /><p>{formErr}</p></div>}
+
+      <button type="submit" className="btn btn-primary btn-lg w100" disabled={busy || locked}>{busy && <I n="loader" className="spin" />}{signup ? t.signup : t.login}</button>
+    </form>
+  );
+
+  const divider = (text: string) => <div className="row g3"><span className="hr grow" /><span className="t12 muted">{text}</span><span className="hr grow" /></div>;
 
   return (
-    <div className="stage" style={{ display: 'flex', flexDirection: 'column', background: 'var(--surface)' }}>
-      <header className="pub-h" style={{ background: 'transparent', borderBottom: 0 }}>
-        <div className="container row g2">
-          <Logo />
-          <div className="row g1 mla"><LangThemeButtons /></div>
-        </div>
-      </header>
+    <AuthShell>
+      {step === 'form' && (
+        <div className="card-b col g6">
+          <div className="col g2">
+            <h1 className="t24 fw7">{signup ? t.sTitle : t.title}</h1>
+            <p className="muted">{extOn ? (signup ? t.sSubtitle : t.subtitle) : (signup ? t.sSubtitlePhone : t.subtitlePhone)}</p>
+          </div>
 
-      <main style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '32px 16px 64px' }}>
-        <div className="card auth-card">
-          {step === 'form' && (
-            <form className="card-b col g6" onSubmit={submit} noValidate>
-              <div className="col g2">
-                <h1 className="t24 fw7">{signup ? t.sTitle : t.title}</h1>
-                <p className="muted">{signup ? t.sSubtitle : t.subtitle}</p>
-              </div>
-
-              <div className="col g4">
-                <div className="field">
-                  <label className="label" htmlFor="ph">{t.phone}</label>
-                  <div className={'ig' + (phoneErr ? ' is-error' : '')}>
-                    <span className="add mono">+998</span>
-                    <input id="ph" type="tel" inputMode="numeric" autoComplete="tel-national" className="mono" placeholder="90 123-45-67" value={phone}
-                      onChange={(e) => { setPhone(maskPhone(e.target.value).slice(5)); setPhoneErr(''); setPhoneTaken(false); setLocked(false); }}
-                      aria-invalid={!!phoneErr} aria-describedby="ph-h" style={{ fontSize: 16, height: 46 }} />
-                  </div>
-                  {phoneErr ? (
-                    <p className="ferr" id="ph-h"><I n="alert" s={12} />{phoneErr}{phoneTaken && <> <Link to={'/login' + (params.get('next') ? '?next=' + encodeURIComponent(next) : '')}>{t.toLogin}</Link></>}</p>
-                  ) : <p className="help" id="ph-h">{t.phoneHelp}</p>}
-                </div>
-
-                <div className="field">
-                  <label className="label" htmlFor="pw">{signup ? t.newPassword : t.password}</label>
-                  <div className={'ig' + (pwErr ? ' is-error' : '')}>
-                    <input id="pw" type={showPw ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} value={password} maxLength={128}
-                      onChange={(e) => { setPassword(e.target.value); setPwErr(''); }} aria-invalid={!!pwErr} aria-describedby="pw-h" style={{ fontSize: 16, height: 46 }} />
-                    <button type="button" className="btn btn-ghost btn-icon ig-btn" onClick={() => setShowPw(!showPw)} aria-label={showPw ? t.hide : t.show} aria-pressed={showPw}><I n={showPw ? 'eye-off' : 'eye'} /></button>
-                  </div>
-                  {pwErr ? <p className="ferr" id="pw-h"><I n="alert" s={12} />{pwErr}</p> : signup ? <p className="help" id="pw-h">{t.pwHelp}</p> : <span id="pw-h" hidden />}
-                </div>
-
-                {signup && (
-                  <div className="field">
-                    <label className="auth-check">
-                      <input type="checkbox" className="check" checked={consent} onChange={(e) => { setConsent(e.target.checked); setConsentErr(false); }} aria-invalid={consentErr} aria-describedby={consentErr ? 'cs-e' : undefined} />
-                      <span>{t.consentA} <Link to="/terms" target="_blank">{t.offer}</Link> {t.consentB} <Link to="/privacy" target="_blank">{t.privacy}</Link></span>
-                    </label>
-                    {consentErr && <p className="ferr" id="cs-e"><I n="alert" s={12} />{t.consentErr}</p>}
-                  </div>
-                )}
-              </div>
-
-              {locked && <div className="alert a-err" role="alert"><I n="lock" /><div className="col g1"><p className="fw6">{t.lockTitle}</p><p className="muted">{t.lockText}</p></div></div>}
-              {formErr && <div className="alert a-err" role="alert"><I n="alert" /><p>{formErr}</p></div>}
-
-              <button type="submit" className="btn btn-primary btn-lg w100" disabled={busy || locked}>{busy && <I n="loader" className="spin" />}{signup ? t.signup : t.login}</button>
-
-              <div className="row g3"><span className="hr grow" /><span className="t12 muted">{t.or}</span><span className="hr grow" /></div>
-              <div className="col g2">
-                <div className="grid c2 g2">
-                  <button type="button" className="btn btn-outline btn-lg" disabled={!config?.auth.telegram} title={config?.auth.telegram ? undefined : t.soon}><I n="send" />Telegram</button>
-                  <button type="button" className="btn btn-outline btn-lg" disabled={!config?.auth.google} title={config?.auth.google ? undefined : t.soon}><span className="mono fw7" aria-hidden="true">G</span>Google</button>
-                </div>
-                {!extOn && <p className="t12 muted center">{t.soon}</p>}
-              </div>
-
-              <p className="center">
-                <span className="muted">{signup ? t.hasAccount : t.noAccount}</span>{' '}
-                <Link to={(signup ? '/login' : '/signup') + (params.get('next') ? '?next=' + encodeURIComponent(next) : '')}>{signup ? t.toLogin : t.toSignup}</Link>
-              </p>
-              {!signup && <p className="t12 muted center">{t.offerA} <Link to="/terms">{t.offer}</Link> {t.offerB} <Link to="/privacy">{t.privacyL}</Link>.</p>}
-            </form>
+          {extOn ? (
+            <>
+              {/* есть хотя бы один способ «в один тап»: они сверху, телефон и пароль — ниже */}
+              {signup && <div ref={consentRef}><Consent t={t} checked={consent} onChange={(v) => { setConsent(v); setConsentErr(false); }} err={consentErr} /></div>}
+              {(google || telegram) && extButtons}
+              {(google || telegram) && mailOn && divider(t.or)}
+              {emailForm}
+              {divider(t.orPhone)}
+              {phoneForm}
+            </>
+          ) : (
+            <>
+              {phoneForm}
+              {divider(t.or)}
+              {extButtons}
+            </>
           )}
 
-          {step === 'ok' && (
-            <div className="card-b col g4" style={{ padding: '48px 32px', alignItems: 'center', textAlign: 'center' }} role="status">
-              <span className="stub-ico" style={{ color: 'var(--success)' }}><I n="ok" s={24} /></span>
-              <p className="t20 fw6">{t.okTitle}</p>
-              <p className="muted">{t.okText}</p>
-              <button type="button" className="btn btn-primary w100" onClick={() => setStep('onb')} autoFocus>{t.continue}</button>
-            </div>
-          )}
-
-          {step === 'onb' && me && <Onboarding next={next} me={me} />}
+          <p className="center">
+            <span className="muted">{signup ? t.hasAccount : t.noAccount}</span>{' '}
+            <Link to={(signup ? '/login' : '/signup') + keepNext}>{signup ? t.toLogin : t.toSignup}</Link>
+          </p>
+          {!signup && <p className="t12 muted center">{t.offerA} <Link to="/terms">{t.offer}</Link> {t.offerB} <Link to="/privacy">{t.privacyL}</Link>.</p>}
         </div>
-      </main>
-    </div>
+      )}
+
+      {step === 'sent' && <EmailSent t={t} email={email.trim()} onBack={() => setStep('form')}
+        onResend={async () => { try { await sendLink(); } catch (x) { console.error('magic link resend', x); setEmailErr(errText(x, lang)); setStep('form'); } }} />}
+
+      {step === 'ok' && <Created t={t} onContinue={() => setStep('onb')} />}
+      {step === 'onb' && me && <Onboarding next={next} me={me} />}
+    </AuthShell>
+  );
+}
+
+/** Данные Telegram после oauth.telegram.org: #tgAuthResult=<base64 JSON> (или поля в query). */
+function telegramData(): Record<string, unknown> | null {
+  const m = /[#&]tgAuthResult=([^&]+)/.exec(window.location.hash);
+  if (m?.[1]) {
+    try {
+      let s = decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/');
+      while (s.length % 4) s += '=';
+      const bin = atob(s);
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))) as Record<string, unknown>;
+    } catch (e) {
+      console.error('tgAuthResult decode', e);
+      return null;
+    }
+  }
+  const q = new URLSearchParams(window.location.search);
+  if (q.get('hash') && q.get('id')) return Object.fromEntries(q.entries());
+  return null;
+}
+
+type CbStep = 'busy' | 'error' | 'pending' | 'ok' | 'onb';
+
+/**
+ * /auth/google?result=new|pending|error=…  — после редиректа сервера;
+ * /auth/telegram#tgAuthResult=…            — данные Telegram → POST /api/auth/telegram;
+ * /auth/email?token=…                      — ссылка из письма → POST /api/auth/email/confirm (одноразовая).
+ */
+export function AuthCallback() {
+  const t = useT(T);
+  const { lang } = usePrefs();
+  const { me, refresh } = useAuth();
+  const { provider = '' } = useParams();
+  const [params] = useSearchParams();
+  const nav = useNavigate();
+  const [step, setStep] = useState<CbStep>('busy');
+  const [err, setErr] = useState('');
+  const [next, setNext] = useState(safeNext(params.get('next')));
+  const [pending, setPending] = useState<{ provider: string; label: string } | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [consentErr, setConsentErr] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const started = useRef(false);
+  useTitle(t.docLogin);
+
+  const fail = (x: unknown) => {
+    setErr(errText(x, lang));
+    setStep('error');
+  };
+
+  const handle = async (o: AuthOutcome) => {
+    const to = safeNext(o.next);
+    setNext(to);
+    if (o.result === 'linked') { nav('/app/settings?linked=' + provider, { replace: true }); return; }
+    if (o.result === 'pending') {
+      setPending(await api.get<{ provider: string; label: string }>('/auth/pending'));
+      setStep('pending');
+      return;
+    }
+    await refresh();
+    if (o.result === 'new') setStep('ok');
+    else nav(to, { replace: true });
+  };
+
+  useEffect(() => {
+    // StrictMode вызывает эффект дважды, а ссылка из письма одноразовая
+    if (started.current) return;
+    started.current = true;
+    const run = async () => {
+      if (provider === 'email') {
+        const token = params.get('token') || '';
+        window.history.replaceState(null, '', '/auth/email'); // токен не оставляем в адресе и истории
+        await handle(await api.post<AuthOutcome>('/auth/email/confirm', { token }));
+      } else if (provider === 'telegram') {
+        const data = telegramData();
+        window.history.replaceState(null, '', '/auth/telegram');
+        if (!data) throw new ApiErr(400, params.get('error') ? 'cancelled' : 'telegram_invalid');
+        await handle(await api.post<AuthOutcome>('/auth/telegram', { data }));
+      } else if (provider === 'google') {
+        const e = params.get('error');
+        if (e) throw new ApiErr(400, e);
+        const r = params.get('result');
+        if (r !== 'new' && r !== 'pending') throw new ApiErr(400, 'state_invalid');
+        await handle({ result: r, next: params.get('next') || '/app' });
+      } else {
+        throw new ApiErr(404, 'not_found');
+      }
+    };
+    run().catch((x) => {
+      if (!(x instanceof ApiErr)) console.error('auth callback', x);
+      fail(x);
+    });
+  }, []);
+
+  const complete = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!consent) { setConsentErr(true); return; }
+    setBusy(true);
+    try {
+      await handle(await api.post<AuthOutcome>('/auth/complete', { consent: true, lang }));
+    } catch (x) {
+      if (!(x instanceof ApiErr)) console.error('auth complete', x);
+      fail(x);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell>
+      {step === 'busy' && (
+        <div className="card-b col g4" style={{ padding: '48px 32px', alignItems: 'center', textAlign: 'center' }} aria-busy="true">
+          <I n="loader" s={32} className="spin acc" />
+          <p className="t16 fw6">{t.checking}</p>
+        </div>
+      )}
+      {step === 'error' && (
+        <div className="card-b col g4" style={{ padding: '48px 32px', alignItems: 'center', textAlign: 'center' }} role="alert">
+          <span className="stub-ico err"><I n="alert" s={24} /></span>
+          <h1 className="t20 fw6">{t.failTitle}</h1>
+          <p className="muted">{err}</p>
+          <Link to={'/login' + (next !== '/app' ? '?next=' + encodeURIComponent(next) : '')} replace className="btn btn-primary w100">{t.toLoginBtn}</Link>
+        </div>
+      )}
+      {step === 'pending' && pending && (
+        <form className="card-b col g6" onSubmit={complete} noValidate>
+          <div className="col g2">
+            <h1 className="t24 fw7">{t.pendTitle}</h1>
+            <p className="muted">{t.pendText(pending.provider === 'email' ? pending.label : `${t.via[pending.provider] ?? pending.provider} (${pending.label})`)}</p>
+          </div>
+          <Consent t={t} checked={consent} onChange={(v) => { setConsent(v); setConsentErr(false); }} err={consentErr} id="pcs" />
+          <button type="submit" className="btn btn-primary btn-lg w100" disabled={busy}>{busy && <I n="loader" className="spin" />}{t.pendCreate}</button>
+          <p className="t12 muted">{t.pendHave}</p>
+          <Link to="/login" replace className="btn btn-ghost">{t.toLoginBtn}</Link>
+        </form>
+      )}
+      {step === 'ok' && <Created t={t} onContinue={() => setStep('onb')} />}
+      {step === 'onb' && me && <Onboarding next={next} me={me} />}
+    </AuthShell>
   );
 }

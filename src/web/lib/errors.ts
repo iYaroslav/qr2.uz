@@ -34,6 +34,19 @@ const M: Record<string, [string, string]> = {
   not_found: ['Не найдено.', 'Topilmadi.'],
   email_invalid: ['Проверьте email.', 'Emailni tekshiring.'],
   email_taken: ['Этот email уже используется.', 'Bu email band.'],
+  provider_disabled: ['Этот способ входа пока недоступен.', 'Bu kirish usuli hozircha mavjud emas.'],
+  state_invalid: ['Вход прервался или устарел. Начните заново.', 'Kirish to‘xtab qoldi yoki eskirdi. Qaytadan boshlang.'],
+  cancelled: ['Вход отменён.', 'Kirish bekor qilindi.'],
+  google_failed: ['Google не подтвердил вход. Попробуйте ещё раз.', 'Google kirishni tasdiqlamadi. Qayta urinib ko‘ring.'],
+  telegram_invalid: ['Telegram не подтвердил вход или ссылка устарела. Попробуйте ещё раз.', 'Telegram kirishni tasdiqlamadi yoki havola eskirgan. Qayta urinib ko‘ring.'],
+  token_invalid: ['Ссылка для входа неверна. Запросите новую.', 'Kirish havolasi noto‘g‘ri. Yangisini so‘rang.'],
+  token_used: ['Эта ссылка уже использована. Запросите новую.', 'Bu havoladan allaqachon foydalanilgan. Yangisini so‘rang.'],
+  token_expired: ['Срок ссылки истёк (15 минут). Запросите новую.', 'Havola muddati tugadi (15 daqiqa). Yangisini so‘rang.'],
+  pending_expired: ['Время на регистрацию истекло. Войдите заново.', 'Ro‘yxatdan o‘tish vaqti tugadi. Qaytadan kiring.'],
+  identity_taken: ['Этот способ входа уже привязан к другому аккаунту.', 'Bu kirish usuli boshqa akkauntga ulangan.'],
+  already_linked: ['Эта почта уже привязана.', 'Bu pochta allaqachon ulangan.'],
+  last_identity: ['Нельзя отвязать последний способ входа.', 'Oxirgi kirish usulini uzib bo‘lmaydi.'],
+  no_password: ['Пароль не задан — вы входите другим способом.', 'Parol o‘rnatilmagan — siz boshqa usul bilan kirasiz.'],
 };
 
 export function errText(e: unknown, lang: Lang): string {

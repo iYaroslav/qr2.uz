@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell';
 
 const Main = lazy(() => import('./pages/Main'));
 const Auth = lazy(() => import('./pages/Auth'));
+const AuthCallback = lazy(() => import('./pages/Auth').then((m) => ({ default: m.AuthCallback })));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Redirect = lazy(() => import('./pages/Redirect'));
@@ -49,6 +50,7 @@ export function App() {
                 <Route path="/" element={<Main />} />
                 <Route path="/login" element={<Auth mode="login" />} />
                 <Route path="/signup" element={<Auth mode="signup" />} />
+                <Route path="/auth/:provider" element={<AuthCallback />} />
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/terms" element={<Legal doc="terms" />} />
                 <Route path="/privacy" element={<Legal doc="privacy" />} />

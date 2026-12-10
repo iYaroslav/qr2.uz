@@ -54,6 +54,11 @@ export function fmtDay(day: string): string {
 }
 
 /** +998 90 123-45-67 */
+/** Как показать пользователя: имя, иначе телефон, иначе почта. */
+export function userLabel(u: { name: string; phone: string | null; email: string | null }): string {
+  return u.name || fmtPhone(u.phone) || u.email || '';
+}
+
 export function fmtPhone(digits: string | null | undefined): string {
   if (!digits) return '';
   const d = digits.replace(/\D/g, '');

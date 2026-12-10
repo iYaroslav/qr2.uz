@@ -9,7 +9,7 @@ import { api, ApiErr, type Billing as BillingT, type Limits, type PlanId } from 
 import { useApi } from '../lib/useApi';
 import { errText } from '../lib/errors';
 import { toast } from '../lib/toast';
-import { fmtDate, fmtNum, fmtPhone } from '../lib/format';
+import { fmtDate, fmtNum, userLabel } from '../lib/format';
 import { I, Modal } from '../components/ui';
 import { PLAN_ORDER, SoonBadge, historyLabel, planName } from './account-common';
 
@@ -221,7 +221,7 @@ export default function Billing(_props: Record<string, unknown>) {
     window.scrollTo(0, 0);
   };
 
-  const sub = me.user.company || me.user.name || fmtPhone(me.user.phone);
+  const sub = me.user.company || userLabel(me.user);
 
   let body;
   if (invoiceId) {

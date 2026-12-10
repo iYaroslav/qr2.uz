@@ -48,6 +48,14 @@ export function useAuth(): AuthCtx {
   return v;
 }
 
+/** Начало входа через Google/Telegram — переход на сервер, оттуда к провайдеру. */
+export function startExternal(provider: 'google' | 'telegram', o: { next: string; consent: boolean; lang: 'ru' | 'uz'; link?: boolean }) {
+  const q = new URLSearchParams({ next: o.next, lang: o.lang });
+  if (o.consent) q.set('consent', '1');
+  if (o.link) q.set('link', '1');
+  window.location.assign(`/api/auth/${provider}/start?${q}`);
+}
+
 /** Внутри кабинета пользователь гарантированно есть (см. RequireAuth). */
 export function useMe(): Me {
   const { me } = useAuth();

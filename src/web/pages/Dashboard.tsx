@@ -7,7 +7,7 @@ import { api, ApiErr, type Link as LinkT, type Overview } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { errText } from '../lib/errors';
 import { toast } from '../lib/toast';
-import { fmtAgo, fmtDay, fmtNum, fmtPct, fmtPhone } from '../lib/format';
+import { fmtAgo, fmtDay, fmtNum, fmtPct, userLabel } from '../lib/format';
 import { regionName } from '../../shared/regions';
 import { shortLabel, urlProblem } from '../lib/links-util';
 import { CopyBtn, I } from '../components/ui';
@@ -142,7 +142,7 @@ export default function Dashboard(_props: Record<string, unknown>) {
 
   const ru = lang === 'ru';
   const P = PERIODS.map((n) => t.days(n));
-  const who = me.user.company || me.user.name || fmtPhone(me.user.phone);
+  const who = me.user.company || userLabel(me.user);
   const used = me.usage.linksMonth, max = me.limits.linksPerMonth;
   const isLimit = max > 0 && used >= max * 0.9;
 

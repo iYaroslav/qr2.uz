@@ -66,7 +66,7 @@ export interface Limits {
 }
 
 export interface Me {
-  user: { id: string; phone: string | null; email: string | null; name: string; company: string; lang: 'ru' | 'uz'; isAdmin: boolean; createdAt: number; plan: PlanId; planUntil: number | null };
+  user: { id: string; phone: string | null; email: string | null; name: string; company: string; lang: 'ru' | 'uz'; isAdmin: boolean; createdAt: number; plan: PlanId; planUntil: number | null; hasPassword: boolean };
   limits: Limits;
   usage: { linksTotal: number; linksMonth: number; customSlugsMonth: number; qrMonth: number; qrTotal: number };
 }
@@ -89,11 +89,18 @@ export interface Overview extends StatsReport { top: (Link & { periodClicks: num
 export interface LinksPage { items: Link[]; total: number; page: number; pageSize: number; tags: string[] }
 
 export interface AppConfig {
-  auth: { phonePassword: boolean; sms: boolean; telegram: boolean; google: boolean };
+  auth: { phonePassword: boolean; sms: boolean; telegram: boolean; google: boolean; email: boolean };
   payments: { click: boolean; payme: boolean; uzum: boolean };
   plans: { id: PlanId; priceMonth: number; priceYearMonthly: number; limits: Limits }[];
   shortHost: string;
 }
+
+/** Способ входа (GET /api/me/identities). */
+export type AuthProvider = 'phone' | 'google' | 'telegram' | 'email';
+export interface Identity { id: string; provider: AuthProvider; label: string; createdAt: number }
+
+/** Итог входа внешним способом: ok — вошли; new — аккаунт создан; pending — нужно согласие; linked — способ привязан. */
+export interface AuthOutcome { result: 'ok' | 'new' | 'pending' | 'linked'; next: string }
 
 export interface Billing {
   plan: PlanId; planUntil: number | null;
