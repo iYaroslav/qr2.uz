@@ -44,7 +44,7 @@ const T = {
     pickMethod: 'To‘lov usulini tanlang',
     usage: { links: 'Oylik havolalar', qr: 'Oylik QR-kodlar', bio: 'Link-in-bio sahifalar', team: 'Jamoa a’zolari', history: 'Statistika tarixi' },
     limitHit: (p: string) => `Limitga yetildi — ko‘prog‘i «${p}»da`, limitTop: 'Limitga yetildi',
-    mClick: 'Uzcard va Humo kartalari', mPayme: 'Payme’dagi Uzcard yoki Humo karta', mUzum: 'Uzum ilovasida to‘lov', mInv: 'Hisob-faktura orqali', mInvSub: 'Yuridik shaxslar va YaTT uchun, bank o‘tkazmasi',
+    mClick: 'Uzcard va Humo kartalari', mPayme: 'Payme’dagi Uzcard yoki Humo karta', mUzum: 'Uzum ilovasida to‘lov', mInv: 'Hisobvaraq bo‘yicha', mInvSub: 'Yuridik shaxslar va YaTT uchun, bank o‘tkazmasi',
     dTitle: '«Bepul»ga o‘tasizmi?', dText: (d: string | null, used: number, lim: number) => `${d ? `To‘langan davr ${d} da tugaydi, so‘ng tarif o‘zi «Bepul»ga o‘tadi — avtoto‘lov yo‘q.` : 'To‘langan davr tugagach, tarif «Bepul»ga o‘tadi.'} «Bepul»da limit — oyiga ${fmtNum(lim)} ta havola, hozir ${fmtNum(used)} ta yaratilgan. Mavjud havolalar ishlaydi.`, dConfirm: 'Tushunarli', cancel: 'Bekor qilish',
     downMsg: (d: string | null) => d ? `Tarif ${d} da o‘zgaradi` : 'Tarif davr tugagach o‘zgaradi',
     pendingT: 'To‘lov tasdig‘i kutilmoqda', pendingX: 'To‘lovni ilovada yoki SMS orqali tasdiqlang. Kabinetga qaytishingiz mumkin — holat o‘zi yangilanadi.', polling: 'Holat har 5 soniyada tekshiriladi', toCabinet: 'Kabinetga qaytish',

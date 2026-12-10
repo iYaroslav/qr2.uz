@@ -273,7 +273,7 @@ export function planItems(p: PlanInfo, lang: Lang, short: boolean): string[] {
         : [links, hist + (ru ? ', экспорт CSV' : ', CSV eksport'), ru ? 'Свой домен' : 'O‘z domeningiz', ru ? `Команда до ${l.team} человек` : `${l.team} kishilik jamoa`];
     case 'pro':
       return short ? [links, ru ? `API, ${l.domains} доменов` : `API, ${l.domains} ta domen`, hist]
-        : [links, hist, ru ? `API, ${l.domains} доменов` : `API, ${l.domains} ta domen`, ru ? `Команда до ${l.team}, оплата по счёту` : `${l.team} kishilik jamoa, hisob-faktura`];
+        : [links, hist, ru ? `API, ${l.domains} доменов` : `API, ${l.domains} ta domen`, ru ? `Команда до ${l.team}, оплата по счёту` : `${l.team} kishilik jamoa, hisobvaraq bo‘yicha to‘lov`];
   }
 }
 
@@ -302,7 +302,7 @@ export function compareRows(plans: PlanInfo[], lang: Lang): { f: string; cells: 
     row(ru ? 'Экспорт CSV' : 'CSV eksport', (p) => p.limits.csvExport),
     row(ru ? 'Импорт из CSV' : 'CSV’dan import', (p) => (p.limits.csvImport ? (ru ? `${fmtNum(p.limits.csvImport)} строк` : `${fmtNum(p.limits.csvImport)} qator`) : false)),
     row(ru ? 'API, запросов в месяц' : 'API, oyiga so‘rovlar', (p) => (p.limits.api ? fmtNum(p.limits.api) : false)),
-    row(ru ? 'Оплата по счёту для юрлиц' : 'Yuridik shaxslar uchun hisob-faktura', (p) => p.id === 'business' || p.id === 'pro'),
+    row(ru ? 'Оплата по счёту для юрлиц' : 'Yuridik shaxslar uchun hisobvaraq bo‘yicha to‘lov', (p) => p.id === 'business' || p.id === 'pro'),
   ];
 }
 

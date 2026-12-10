@@ -67,7 +67,7 @@ const T = {
     apiLock: (p: string) => `API «${p}» tarifida mavjud`, apiLockText: '1C, CRM yoki saytingizdan havolalar yarating va statistikani yuklab oling.',
     keys: 'Kalitlar', newKeyBtn: 'Kalit yaratish', noKeys: 'Hozircha kalitlar yo‘q', apiSoon: 'API kalitlarini chiqarish yaqin yangilanishda paydo bo‘ladi. Tarifingiz limiti — sutkasiga ', apiPerDay: ' so‘rov.',
     notifyT: 'Telegram va pochtaga bildirishnomalar', notifyX: 'Tarif limitlari, to‘langan davr tugashi, to‘lovlar va haftalik hisobot. Yuborishni ulaganimizdan so‘ng sozlash mumkin bo‘ladi.',
-    legalT: 'Yuridik shaxs rekvizitlari', legalX: 'Hisob va dalolatnomalar uchun nom, STIR, bank va manzil. Yuridik shaxslar va YaTT uchun hisob-faktura orqali to‘lov bilan birga paydo bo‘ladi.',
+    legalT: 'Yuridik shaxs rekvizitlari', legalX: 'Hisobvaraqlar va dalolatnomalar uchun nom, STIR, bank va manzil. Yuridik shaxslar va YaTT uchun hisobvaraq bo‘yicha to‘lov bilan birga paydo bo‘ladi.',
     os: { windows: 'Windows', macos: 'macOS', ios: 'iOS', android: 'Android', linux: 'Linux', chromeos: 'ChromeOS', other: 'Boshqa OT' } as Record<string, string>,
     browser: { other: 'Brauzer' } as Record<string, string>,
   },

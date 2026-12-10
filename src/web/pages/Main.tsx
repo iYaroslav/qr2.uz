@@ -83,14 +83,14 @@ const T = {
     regionsT: 'Hududlar', devicesT: 'Qurilmalar', qrVs: 'QR yoki bosish', qrVsAria: 'Havola bosishlari 63%, QR skanerlash 37%',
     devices: [{ n: 'Smartfon', c: 10733, p: '86%', w: 100 }, { n: 'Kompyuter', c: 1373, p: '11%', w: 13 }, { n: 'Planshet', c: 374, p: '3%', w: 4 }],
     clicks: 'Bosishlar', scans: 'QR skanerlash',
-    priceTitle: 'Tariflar', priceSub: 'Bepul boshlang. Narxlar so‘mda, to‘lov Click, Payme, Uzum yoki hisob-faktura orqali.', priceCta: 'Tariflarni solishtirish', per: 'so‘m/oy', recLabel: 'Tavsiya etamiz', ctaFree: 'Boshlash', ctaPaid: 'Tanlash', priceLoading: 'Tariflar yuklanmoqda',
+    priceTitle: 'Tariflar', priceSub: 'Bepul boshlang. Narxlar so‘mda, to‘lov Click, Payme, Uzum yoki hisobvaraq bo‘yicha.', priceCta: 'Tariflarni solishtirish', per: 'so‘m/oy', recLabel: 'Tavsiya etamiz', ctaFree: 'Boshlash', ctaPaid: 'Tanlash', priceLoading: 'Tariflar yuklanmoqda',
     faqTitle: 'Savol va javoblar', faqSub: 'Javob topmadingizmi — yordam xizmatiga yozing.',
     faq: [
-      ['QR2.uz boshqa qisqartirgichlardan nimasi bilan farq qiladi?', 'Servis TAS-IX ichida ishlaydi, interfeys va yordam rus va o‘zbek tillarida, to‘lov Click, Payme, Uzum yoki yuridik shaxslar uchun hisob-faktura orqali.'],
+      ['QR2.uz boshqa qisqartirgichlardan nimasi bilan farq qiladi?', 'Servis TAS-IX ichida ishlaydi, interfeys va yordam rus va o‘zbek tillarida, to‘lov Click, Payme, Uzum yoki yuridik shaxslar uchun hisobvaraq bo‘yicha.'],
       ['Ro‘yxatdan o‘tmasdan havolani qisqartirsa bo‘ladimi?', 'Yo‘q. Havolalar faqat kabinetda yaratiladi — shunda har bir havolaning egasi, statistikasi va uni o‘chirish imkoniyati bor. Telefon, Google, Telegram yoki pochta orqali ro‘yxatdan o‘tish bir daqiqa oladi.'],
       ['Havolalar qayerga olib borishi mumkin?', 'Istalgan saytga — fishing, zararli va qonun bilan taqiqlangan saytlardan tashqari. Xavfli havola ustidan shikoyat qilish mumkin — biz uni tekshiramiz va qoidalarni buzsa, bloklaymiz.'],
       ['QR chop etilgandan keyin manzilni o‘zgartirsa bo‘ladimi?', 'Ha. QR qisqa havolaga olib boradi, uning manzili kabinetda o‘zgartiriladi — qayta chop etish shart emas.'],
-      ['Yuridik shaxs qanday to‘laydi?', '«Biznes» va «Pro» tariflarida yuridik shaxslar va YaTT uchun hisob-faktura orqali to‘lash imkoniyati to‘lovlar ulangandan keyin paydo bo‘ladi. Hozircha support@qr2.uz manziliga yozing.'],
+      ['Yuridik shaxs qanday to‘laydi?', '«Biznes» va «Pro» tariflarida yuridik shaxslar va YaTT uchun hisobvaraq bo‘yicha to‘lash imkoniyati to‘lovlar ulangandan keyin paydo bo‘ladi. Hozircha support@qr2.uz manziliga yozing.'],
     ] as [string, string][],
   },
 };
