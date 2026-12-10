@@ -13,6 +13,7 @@
 | `/<slug>` | короткая ссылка: 302 на адрес назначения, клик пишется в фоне (`waitUntil`) |
 | `/<slug>?qr` | то же, переход помечается как скан QR |
 | `/`, `/login`, `/signup`, `/pricing`, `/terms`, `/privacy` | публичные страницы |
+| `/auth/google`, `/auth/telegram`, `/auth/email` | возврат после входа через Google/Telegram и ссылка из письма |
 | `/app/…` | кабинет (дашборд, ссылки, статистика, QR, тарифы, настройки) |
 | `/api/…` | API (JSON) |
 
@@ -28,9 +29,11 @@
 npm install
 npx wrangler d1 migrations apply qr2-uz --local
 echo HASH_SECRET=local-dev-secret > .dev.vars
+echo DEV_MAIL_LOG=1 >> .dev.vars  # вход по ссылке на почту: письмо не отправляется, ссылка — в логе wrangler
+echo PUBLIC_ORIGIN=http://localhost:5178 >> .dev.vars  # куда ведут ссылки из писем и redirect_uri Google
 npm run build                 # сборка фронта в dist/
 npm run dev:api               # wrangler dev на :8787 (API + редиректор + dist)
-npm run dev:web               # vite на :5178, /api проксируется на :8787
+npm run dev:web               # vite на :5178, /api проксируется на :8787 (другой порт API — QR2_API_PORT)
 node scripts/seed-local.mjs +998901112233 3000   # демо-клики в локальную БД для зарегистрированного номера
 npm test                      # vitest: API через drizzle-orm/d1 поверх node:sqlite
 ```
@@ -62,10 +65,11 @@ API админа: `GET /api/admin/reports` (жалобы), `POST /api/admin/link
 | Что | Где | Переменные |
 |---|---|---|
 | Вход по SMS-коду (Eskiz / Playmobile) | `src/server/auth-providers.ts` | `SMS_PROVIDER`, `SMS_LOGIN`, `SMS_PASSWORD` |
-| Telegram Login | там же | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_NAME` (+ домен бота в BotFather) |
-| Google | там же | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Вход через Telegram | там же, `src/server/routes/auth.ts` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_NAME` (+ `/setdomain` в BotFather) |
+| Вход через Google | там же | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Вход по ссылке на почту (Resend) | там же | `RESEND_API_KEY` (+ DNS-записи SPF/DKIM/DMARC) |
 | Payme Merchant API | `src/server/payments.ts` (интерфейс `PaymentProvider`) | `PAYME_MERCHANT_ID`, `PAYME_KEY` |
 | Click SHOP API | там же | `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY` |
 | Uzum Merchant API | там же | ключи по договору |
 
-Секреты — `node scripts/wrangler.mjs secret put <NAME>`. Пока ключей нет, кнопки входа через SMS/Telegram/Google неактивны, а оплата честно отвечает «скоро будет доступна» (`503 payments_unavailable`); тариф меняется только по подтверждению провайдера (`POST /api/billing/callback/:provider`).
+Пошагово для Google, Telegram и Resend — `docs/auth-setup.md`. Секреты — `node scripts/wrangler.mjs secret put <NAME>`. Пока ключей нет, кнопки входа через SMS/Telegram/Google неактивны, поле почты скрыто, а оплата честно отвечает «скоро будет доступна» (`503 payments_unavailable`); тариф меняется только по подтверждению провайдера (`POST /api/billing/callback/:provider`).
