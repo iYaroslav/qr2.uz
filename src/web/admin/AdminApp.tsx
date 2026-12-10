@@ -40,7 +40,8 @@ function Gate() {
   const [err, setErr] = useState<unknown>(null);
   const check = useCallback(async () => {
     try {
-      setS(await adm.get<Session>('/session'));
+      // напрямую, не через adm: 401 здесь — нормальное состояние «не вошли», а не повод перепроверять
+      setS(await api.get<Session>('/admin/session'));
       setErr(null);
     } catch (e) {
       if (e instanceof ApiErr && (e.status === 401 || e.status === 403)) setS('none');

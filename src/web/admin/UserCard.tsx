@@ -96,7 +96,7 @@ export default function UserCard() {
           <div className="card-h"><p className="t16 fw6">Профиль</p></div>
           <dl className="card-b adm-dl">
             <Row k="Имя">{u.name || '—'}</Row>
-            <Row k="Телефон">{u.phone ? <span className="row g1"><span className="mono selectable">{fmtPhone(u.phone)}</span><CopyBtn text={'+' + u.phone} label="Копировать телефон" /></span> : '—'}</Row>
+            <Row k="Телефон">{u.phone ? <span className="row g1"><span className="mono selectable nowrap">{fmtPhone(u.phone)}</span><CopyBtn text={'+' + u.phone} label="Копировать телефон" /></span> : '—'}</Row>
             <Row k="Email">{u.email ? <span className="selectable trunc">{u.email}</span> : '—'}</Row>
             <Row k="Компания">{u.company || '—'}</Row>
             <Row k="Язык">{u.lang === 'uz' ? 'Oʻzbekcha' : 'Русский'}</Row>
@@ -107,7 +107,7 @@ export default function UserCard() {
           </dl>
           <div className="card-h" style={{ borderTop: '1px solid var(--border)' }}><p className="t16 fw6">Способы входа</p></div>
           <div className="col g0">
-            {data.identities.map((x) => <div key={x.provider + x.label} className="row g3 adm-li"><span className="badge b-out">{PROVIDER_RU[x.provider] ?? x.provider}</span><span className="grow trunc t12">{x.label}</span><span className="t12 muted nowrap">{fmtDate(x.createdAt)}</span></div>)}
+            {data.identities.map((x) => <div key={x.provider + x.label} className="row g3 adm-li"><span className="badge b-out">{PROVIDER_RU[x.provider] ?? x.provider}</span><span className="grow trunc t12">{x.provider === 'phone' ? fmtPhone(x.label) : x.label}</span><span className="t12 muted nowrap">{fmtDate(x.createdAt)}</span></div>)}
             {!data.identities.length && <Empty icon="key" text="Нет способов входа" />}
             {u.hasPassword && <p className="t12 muted adm-li">Пароль задан</p>}
           </div>

@@ -71,3 +71,6 @@ a.rowcard.adm-ulink:hover, .adm-tbl tr:hover { background: var(--muted); }
 .qr.is-mobile .adm-time { width: auto; }
 .qr.is-mobile .adm-dl-row { grid-template-columns: 120px minmax(0, 1fr); }
 .qr.is-tablet .adm-card-grid { grid-template-columns: minmax(0, 1fr); }
+a.adm-ulink, a.adm-ulink:hover, a.adm-seg-row, a.adm-seg-row:hover, a.adm-kpi-link, a.adm-kpi-link:hover { color: var(--foreground); }
+input[type="date"].input { color-scheme: light; }
+.dark input[type="date"].input { color-scheme: dark; }
