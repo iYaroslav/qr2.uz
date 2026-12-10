@@ -155,7 +155,11 @@ account.post('/me/sessions/revoke-others', async (c) => {
   return c.json({ ok: true });
 });
 
-/** Удаление аккаунта и всех данных: ссылки, клики, сессии, способы входа, подписки, счета. Пароль — если он задан. */
+/**
+ * Удаление аккаунта. Пароль — если он задан. Ссылки, клики, bio-страницы, сессии и способы входа стираются сразу.
+ * Счета и подписки — бухгалтерские документы, их хранят 5 лет (ЗРУ-404 ст. 29): если они есть, строка users
+ * остаётся обезличенной (без телефона, почты, имени, пароля и способов входа — войти в неё нельзя), иначе удаляется.
+ */
 account.delete('/me', async (c) => {
   const u = requireUser(c);
   const b = await readJson(c);
@@ -169,9 +173,14 @@ account.delete('/me', async (c) => {
   await db.delete(sessions).where(eq(sessions.userId, u.id));
   await db.delete(authIdentities).where(eq(authIdentities.userId, u.id));
   await db.delete(emailTokens).where(eq(emailTokens.userId, u.id));
-  await db.delete(subscriptions).where(eq(subscriptions.userId, u.id));
-  await db.delete(invoices).where(eq(invoices.userId, u.id));
-  await db.delete(users).where(eq(users.id, u.id));
+  const hasInvoices = await db.select({ id: invoices.id }).from(invoices).where(eq(invoices.userId, u.id)).limit(1).get();
+  const hasSubs = await db.select({ id: subscriptions.id }).from(subscriptions).where(eq(subscriptions.userId, u.id)).limit(1).get();
+  if (hasInvoices || hasSubs) {
+    await db.update(subscriptions).set({ status: 'cancelled' }).where(and(eq(subscriptions.userId, u.id), eq(subscriptions.status, 'active')));
+    await db.update(users).set({ phone: null, email: null, name: '', company: '', passwordHash: null, isAdmin: false, plan: 'free', planUntil: null }).where(eq(users.id, u.id));
+  } else {
+    await db.delete(users).where(eq(users.id, u.id));
+  }
   await destroySession(c);
   return c.json({ ok: true });
 });

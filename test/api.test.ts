@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { harness, UA_IPHONE } from './harness';
-import { clicks, users } from '../src/server/db/schema';
+import { authIdentities, clicks, invoices, subscriptions, users } from '../src/server/db/schema';
 
 describe('регистрация и вход', () => {
   it('регистрирует по телефону и паролю, ставит HttpOnly Secure SameSite=Lax cookie', async () => {
@@ -259,6 +259,33 @@ describe('аккаунт и оплата', () => {
     expect(await h.deps.db.select().from(clicks)).toHaveLength(0);
     expect(await h.deps.db.select().from(users)).toHaveLength(0);
     expect((await h.req('GET', '/to-delete')).status).toBe(404);
+  });
+
+  it('удаление аккаунта со счетами: счета и подписки остаются 5 лет, пользователь обезличен', async () => {
+    const h = harness();
+    const me = await h.register();
+    const uid = me.user.id as string;
+    await h.json('PATCH', '/api/me', { email: 'boss@firma.uz', company: 'ООО Фирма' });
+    const now = Math.floor(Date.now() / 1000);
+    await h.deps.db.insert(invoices).values({ id: 'inv1', number: 'QR2-2026-INV1', userId: uid, plan: 'start', period: 'month', amount: 9_900_000, status: 'paid', provider: 'payme', createdAt: now, paidAt: now });
+    await h.deps.db.insert(subscriptions).values({ id: 'sub1', userId: uid, plan: 'start', period: 'month', status: 'active', currentPeriodEnd: now + 30 * 86400, createdAt: now });
+    await h.deps.db.update(users).set({ plan: 'start', planUntil: now + 30 * 86400 }).where(eq(users.id, uid));
+    await h.json('POST', '/api/links', { url: 'https://example.uz', slug: 'paid-del' });
+
+    expect((await h.json('DELETE', '/api/me', { password: 'secret-pass-1' })).status).toBe(200);
+    expect(await h.deps.db.select().from(invoices)).toHaveLength(1);
+    const subs = await h.deps.db.select().from(subscriptions);
+    expect(subs).toHaveLength(1);
+    expect(subs[0]!.status).toBe('cancelled');
+    const u = await h.deps.db.select().from(users).where(eq(users.id, uid)).get();
+    expect(u).toMatchObject({ phone: null, email: null, name: '', company: '', passwordHash: null, plan: 'free', planUntil: null });
+    expect(await h.deps.db.select().from(authIdentities).where(eq(authIdentities.userId, uid))).toHaveLength(0);
+    expect((await h.req('GET', '/paid-del')).status).toBe(404);
+    expect((await h.json('GET', '/api/me')).status).toBe(401);
+    // войти в обезличенный аккаунт нельзя, номер свободен для новой регистрации
+    expect((await h.json('POST', '/api/auth/login', { phone: '+998901234567', password: 'secret-pass-1' })).status).toBe(401);
+    const again = await h.register();
+    expect(again.user.id).not.toBe(uid);
   });
 
   it('без ключей платёжных систем оплата честно недоступна и тариф не меняется', async () => {
