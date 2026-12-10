@@ -1,15 +1,16 @@
 // Настройки — порт prototype/Settings.dc.html. Данные: GET/PATCH /api/me, POST /api/me/password, GET /api/me/sessions,
-// POST /api/me/sessions/revoke-others, DELETE /api/me. Команда, API-ключи, уведомления и реквизиты в API ещё нет —
+// POST /api/me/sessions/revoke-others, DELETE /api/me; способы входа — GET /api/me/identities,
+// POST /api/me/identities/email, DELETE /api/me/identities/:id, привязка Google/Telegram — /api/auth/<p>/start?link=1. Команда, API-ключи, уведомления и реквизиты в API ещё нет —
 // там честные состояния «доступно на тарифе» / «скоро».
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { usePrefs, useT, type Lang, type ThemePref } from '../lib/prefs';
-import { useAuth, useMe } from '../lib/auth';
-import { api, ApiErr, type Me } from '../lib/api';
+import { startExternal, useAuth, useMe } from '../lib/auth';
+import { api, ApiErr, type AuthProvider, type Identity, type Me } from '../lib/api';
 import { useApi } from '../lib/useApi';
 import { errText } from '../lib/errors';
 import { toast } from '../lib/toast';
-import { fmtDate, fmtDateTime, fmtNum, fmtPhone } from '../lib/format';
+import { fmtDate, fmtDateTime, fmtNum, fmtPhone, userLabel } from '../lib/format';
 import { I, Modal } from '../components/ui';
 import { Soon, SoonBadge, firstPlanWhere, initials, planName, plural } from './account-common';
 
@@ -17,9 +18,13 @@ const T = {
   ru: {
     title: 'Настройки', profile: 'Профиль', security: 'Безопасность', team: 'Команда', api: 'API-ключи', notify: 'Уведомления', legal: 'Реквизиты',
     since: (d: string) => `В QR2.uz с ${d}`, name: 'Имя и фамилия', phone: 'Телефон', phoneHelp: 'Номер — логин для входа. Сменить его можно через поддержку.', email: 'Email', emailHelp: 'Для чеков и важных уведомлений', company: 'Компания', companyPh: 'Название бизнеса',
-    accounts: 'Вход через сервисы', connect: 'Подключить', notConnected: 'Не подключён', lang: 'Язык интерфейса', themeL: 'Тема', light: 'Светлая', dark: 'Тёмная', system: 'Как в системе',
+    methods: 'Способы входа', methodsSub: 'Как вы входите в QR2.uz. Последний способ отвязать нельзя.', link: 'Привязать', unlink: 'Отвязать', notLinked: 'Не привязан',
+    pPhone: 'Телефон и пароль', pGoogle: 'Google', pTelegram: 'Telegram', pEmail: 'Ссылка на почту', lastMethod: 'Это единственный способ входа',
+    unlinkQ: (p: string) => `Отвязать «${p}»?`, unlinkText: 'Войти этим способом больше не получится, пока вы не привяжете его снова.', unlinkPhone: 'Вход по номеру и паролю перестанет работать, пароль будет удалён.', unlinked: 'Способ входа отвязан',
+    linkEmailT: 'Привязать почту', linkEmailSub: 'Отправим ссылку — откройте её, и почта станет способом входа.', sendLink: 'Отправить ссылку', emailSent: (e: string) => `Письмо отправлено на ${e}`, emailSentSub: 'Откройте ссылку из письма в течение 15 минут',
+    linkedOk: (p: string) => `${p}: способ входа привязан`, methodsErr: 'Не удалось загрузить способы входа', noPhone: 'Телефон не привязан', lang: 'Язык интерфейса', themeL: 'Тема', light: 'Светлая', dark: 'Тёмная', system: 'Как в системе',
     save: 'Сохранить', saved: 'Изменения сохранены',
-    pwTitle: 'Пароль', pwSub: 'Для входа по номеру телефона', pwCur: 'Текущий пароль', pwNew: 'Новый пароль', pwRep: 'Повторите новый пароль', pwHelp: 'Не короче 8 символов', pwMismatch: 'Пароли не совпадают', pwBtn: 'Сменить пароль', pwDone: 'Пароль изменён', pwDoneSub: 'На других устройствах нужно войти заново',
+    pwTitle: 'Пароль', pwSub: 'Для входа по номеру телефона', pwNone: 'Пароль не задан: вы входите через Google, Telegram или ссылку на почту. Способы входа — во вкладке «Профиль».', pwCur: 'Текущий пароль', pwNew: 'Новый пароль', pwRep: 'Повторите новый пароль', pwHelp: 'Не короче 8 символов', pwMismatch: 'Пароли не совпадают', pwBtn: 'Сменить пароль', pwDone: 'Пароль изменён', pwDoneSub: 'На других устройствах нужно войти заново',
     show: 'Показать пароль', hide: 'Скрыть пароль',
     sessions: 'Активные сеансы', sessionsSub: 'Устройства, где выполнен вход', logoutAll: 'Выйти со всех устройств', thisDevice: 'Это устройство', signedIn: (d: string) => `Вход ${d}`,
     sessErr: 'Не удалось загрузить сеансы', retry: 'Повторить',
@@ -41,9 +46,13 @@ const T = {
   uz: {
     title: 'Sozlamalar', profile: 'Profil', security: 'Xavfsizlik', team: 'Jamoa', api: 'API kalitlar', notify: 'Bildirishnomalar', legal: 'Rekvizitlar',
     since: (d: string) => `${d} dan beri QR2.uz’da`, name: 'Ism va familiya', phone: 'Telefon', phoneHelp: 'Raqam — kirish uchun login. Uni yordam xizmati orqali o‘zgartirish mumkin.', email: 'Email', emailHelp: 'Cheklar va muhim bildirishnomalar uchun', company: 'Kompaniya', companyPh: 'Biznes nomi',
-    accounts: 'Servislar orqali kirish', connect: 'Ulash', notConnected: 'Ulanmagan', lang: 'Interfeys tili', themeL: 'Mavzu', light: 'Yorug‘', dark: 'Qorong‘i', system: 'Tizimdagidek',
+    methods: 'Kirish usullari', methodsSub: 'QR2.uz’ga qanday kirasiz. Oxirgi usulni uzib bo‘lmaydi.', link: 'Ulash', unlink: 'Uzish', notLinked: 'Ulanmagan',
+    pPhone: 'Telefon va parol', pGoogle: 'Google', pTelegram: 'Telegram', pEmail: 'Pochtaga havola', lastMethod: 'Bu yagona kirish usuli',
+    unlinkQ: (p: string) => `«${p}» uzilsinmi?`, unlinkText: 'Qayta ulamaguningizcha bu usul bilan kira olmaysiz.', unlinkPhone: 'Raqam va parol orqali kirish ishlamay qoladi, parol o‘chiriladi.', unlinked: 'Kirish usuli uzildi',
+    linkEmailT: 'Pochtani ulash', linkEmailSub: 'Havola yuboramiz — uni oching, pochta kirish usuliga aylanadi.', sendLink: 'Havolani yuborish', emailSent: (e: string) => `Xat ${e} manziliga yuborildi`, emailSentSub: 'Xatdagi havolani 15 daqiqa ichida oching',
+    linkedOk: (p: string) => `${p}: kirish usuli ulandi`, methodsErr: 'Kirish usullarini yuklab bo‘lmadi', noPhone: 'Telefon ulanmagan', lang: 'Interfeys tili', themeL: 'Mavzu', light: 'Yorug‘', dark: 'Qorong‘i', system: 'Tizimdagidek',
     save: 'Saqlash', saved: 'O‘zgarishlar saqlandi',
-    pwTitle: 'Parol', pwSub: 'Telefon raqami orqali kirish uchun', pwCur: 'Joriy parol', pwNew: 'Yangi parol', pwRep: 'Yangi parolni takrorlang', pwHelp: 'Kamida 8 ta belgi', pwMismatch: 'Parollar mos kelmadi', pwBtn: 'Parolni o‘zgartirish', pwDone: 'Parol o‘zgartirildi', pwDoneSub: 'Boshqa qurilmalarda qayta kirish kerak',
+    pwTitle: 'Parol', pwSub: 'Telefon raqami orqali kirish uchun', pwNone: 'Parol o‘rnatilmagan: siz Google, Telegram yoki pochtaga havola orqali kirasiz. Kirish usullari — «Profil» bo‘limida.', pwCur: 'Joriy parol', pwNew: 'Yangi parol', pwRep: 'Yangi parolni takrorlang', pwHelp: 'Kamida 8 ta belgi', pwMismatch: 'Parollar mos kelmadi', pwBtn: 'Parolni o‘zgartirish', pwDone: 'Parol o‘zgartirildi', pwDoneSub: 'Boshqa qurilmalarda qayta kirish kerak',
     show: 'Parolni ko‘rsatish', hide: 'Parolni yashirish',
     sessions: 'Faol seanslar', sessionsSub: 'Kirish amalga oshirilgan qurilmalar', logoutAll: 'Barcha qurilmalardan chiqish', thisDevice: 'Shu qurilma', signedIn: (d: string) => `Kirish: ${d}`,
     sessErr: 'Seanslarni yuklab bo‘lmadi', retry: 'Qayta urinish',
@@ -85,7 +94,7 @@ function PwInput({ id, value, onChange, label, t, invalid, auto }: { id: string;
 
 function Profile({ t }: { t: TT }) {
   const me = useMe();
-  const { setMe, config } = useAuth();
+  const { setMe } = useAuth();
   const { lang, setLang, theme, setTheme } = usePrefs();
   const [name, setName] = useState(me.user.name);
   const [email, setEmail] = useState(me.user.email ?? '');
@@ -114,17 +123,17 @@ function Profile({ t }: { t: TT }) {
     api.patch<Me>('/me', { lang: l }).then(setMe, (x) => { console.error('save lang', x); toast(errText(x, l), { kind: 'err' }); });
   };
   const TH: [ThemePref, string, string][] = [['light', 'sun', t.light], ['dark', 'moon', t.dark], ['system', 'monitor', t.system]];
-  const services: [string, string, boolean][] = [['Telegram', 'send', !!config?.auth.telegram], ['Google', 'G', !!config?.auth.google]];
   return (
-    <form className="card" style={{ maxWidth: 760 }} onSubmit={save} noValidate>
+    <div className="col g4" style={{ maxWidth: 760 }}>
+    <form className="card" onSubmit={save} noValidate>
       <div className="card-b col g5">
         <div className="row g4">
-          <span className="avatar lg" style={{ width: 64, height: 64, fontSize: 22 }}>{initials(name || me.user.name, (me.user.phone || '??').slice(-2))}</span>
-          <div className="col g1 minw0"><p className="t16 fw6 trunc">{name || fmtPhone(me.user.phone)}</p><p className="t12 muted">{t.since(fmtDate(me.user.createdAt))}</p></div>
+          <span className="avatar lg" style={{ width: 64, height: 64, fontSize: 22 }}>{initials(name || me.user.name, me.user.phone ? me.user.phone.slice(-2) : (me.user.email || '?').slice(0, 1).toUpperCase())}</span>
+          <div className="col g1 minw0"><p className="t16 fw6 trunc">{name || userLabel(me.user)}</p><p className="t12 muted">{t.since(fmtDate(me.user.createdAt))}</p></div>
         </div>
         <div className="grid c2 g4">
           <div className="field"><label className="label" htmlFor="st-name">{t.name}</label><input id="st-name" className="input" value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} /></div>
-          <div className="field"><label className="label" htmlFor="st-phone">{t.phone}</label><input id="st-phone" className="input mono acc-ro" value={fmtPhone(me.user.phone)} readOnly aria-describedby="st-phone-h" /><p className="help" id="st-phone-h">{t.phoneHelp}</p></div>
+          <div className="field"><label className="label" htmlFor="st-phone">{t.phone}</label><input id="st-phone" className="input mono acc-ro" value={fmtPhone(me.user.phone)} placeholder={t.noPhone} readOnly aria-describedby={me.user.phone ? 'st-phone-h' : undefined} />{me.user.phone && <p className="help" id="st-phone-h">{t.phoneHelp}</p>}</div>
           <div className="field">
             <label className="label" htmlFor="st-email">{t.email}</label>
             <input id="st-email" type="email" className={'input' + (err?.field === 'email' ? ' is-error' : '')} value={email} maxLength={200} autoComplete="email" placeholder="name@company.uz"
@@ -132,18 +141,6 @@ function Profile({ t }: { t: TT }) {
             {err?.field === 'email' ? <p className="ferr" id="st-email-h"><I n="alert" s={12} />{err.text}</p> : <p className="help" id="st-email-h">{t.emailHelp}</p>}
           </div>
           <div className="field"><label className="label" htmlFor="st-co">{t.company}</label><input id="st-co" className="input" value={company} maxLength={120} autoComplete="organization" placeholder={t.companyPh} onChange={(e) => setCompany(e.target.value)} /></div>
-        </div>
-        <div className="hr" />
-        <div className="col g3">
-          <p className="label">{t.accounts}</p>
-          {services.map(([n, icon, on]) => (
-            <div key={n} className="row g3">
-              {icon === 'G' ? <span className="mono fw7 muted" style={{ width: 20, textAlign: 'center' }}>G</span> : <I n={icon} s={20} className="muted" />}
-              <div className="col g0 grow"><p className="fw5">{n}</p><p className="t12 muted">{t.notConnected}</p></div>
-              {!on && <SoonBadge lang={lang} />}
-              <button type="button" className="btn btn-outline btn-sm" disabled>{t.connect}</button>
-            </div>
-          ))}
         </div>
         <div className="hr" />
         <div className="col g4">
@@ -163,6 +160,125 @@ function Profile({ t }: { t: TT }) {
       </div>
       <div className="card-f"><button type="submit" className="btn btn-primary" disabled={busy}>{busy && <I n="loader" className="spin" />}{t.save}</button></div>
     </form>
+    <LoginMethods t={t} />
+    </div>
+  );
+}
+
+const PROVIDER_ICON: Record<AuthProvider, string> = { phone: 'phone', google: 'G', telegram: 'send', email: 'mail' };
+const LINKABLE: Exclude<AuthProvider, 'phone'>[] = ['google', 'telegram', 'email'];
+
+function ProviderIcon({ p }: { p: AuthProvider }) {
+  return p === 'google' ? <span className="mono fw7 muted" style={{ width: 20, textAlign: 'center' }} aria-hidden="true">G</span> : <I n={PROVIDER_ICON[p]} s={20} className="muted" />;
+}
+
+/** Способы входа: привязанные (с отвязкой, кроме последнего) и доступные для привязки. */
+function LoginMethods({ t }: { t: TT }) {
+  const { lang } = usePrefs();
+  const { config, refresh } = useAuth();
+  const [sp, setSp] = useSearchParams();
+  const list = useApi<{ items: Identity[] }>('/me/identities');
+  const [items, setItems] = useState<Identity[] | null>(null);
+  const [del, setDel] = useState<Identity | null>(null);
+  const [mailOpen, setMailOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [mailErr, setMailErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const names: Record<AuthProvider, string> = { phone: t.pPhone, google: t.pGoogle, telegram: t.pTelegram, email: t.pEmail };
+  const enabled: Record<Exclude<AuthProvider, 'phone'>, boolean> = { google: !!config?.auth.google, telegram: !!config?.auth.telegram, email: !!config?.auth.email };
+  const rows = items ?? list.data?.items ?? null;
+
+  // возврат после привязки Google/Telegram или ссылки из письма: ?linked=google | ?link_error=identity_taken
+  useEffect(() => {
+    const linked = sp.get('linked'), linkErr = sp.get('link_error');
+    if (!linked && !linkErr) return;
+    if (linked) toast(t.linkedOk(names[linked as AuthProvider] ?? linked));
+    if (linkErr) toast(errText(new ApiErr(409, linkErr), lang), { kind: 'err' });
+    const rest = new URLSearchParams(sp);
+    rest.delete('linked');
+    rest.delete('link_error');
+    setSp(rest, { replace: true });
+  }, []);
+
+  const unlink = async () => {
+    if (!del) return;
+    setBusy(true);
+    try {
+      const r = await api.del<{ items: Identity[] }>(`/me/identities/${encodeURIComponent(del.id)}`);
+      setItems(r.items);
+      setDel(null);
+      toast(t.unlinked);
+      if (del.provider === 'phone') await refresh();
+    } catch (x) {
+      console.error('unlink identity', x);
+      toast(errText(x, lang), { kind: 'err' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const link = (p: Exclude<AuthProvider, 'phone'>) => {
+    if (p === 'email') { setEmail(''); setMailErr(''); setMailOpen(true); return; }
+    startExternal(p, { next: '/app/settings', consent: false, lang, link: true });
+  };
+
+  const sendLink = async () => {
+    const v = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setMailErr(errText(new ApiErr(422, 'email_invalid'), lang)); return; }
+    setBusy(true);
+    setMailErr('');
+    try {
+      await api.post('/me/identities/email', { email: v, lang });
+      setMailOpen(false);
+      toast(t.emailSent(v), { sub: t.emailSentSub, ms: 5000 });
+    } catch (x) {
+      const code = x instanceof ApiErr ? x.code : '';
+      if (code !== 'already_linked' && code !== 'rate_limited') console.error('link email', x);
+      setMailErr(errText(x, lang));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const linkedSet = new Set((rows ?? []).map((r) => r.provider));
+  const only = (rows?.length ?? 0) <= 1;
+  return (
+    <div className="card">
+      <div className="card-h"><div className="col g0"><p className="t16 fw6">{t.methods}</p><p className="t12 muted">{t.methodsSub}</p></div></div>
+      <div className="col g0">
+        {!!list.error && !rows && <div className="row g3 acc-sess" role="alert"><I n="alert" className="err" /><p className="grow">{t.methodsErr}</p><button type="button" className="btn btn-outline btn-sm" onClick={() => void list.reload()}><I n="refresh" />{t.retry}</button></div>}
+        {list.loading && !rows && [1, 2].map((x) => <div key={x} className="row g3 acc-sess"><div className="sk" style={{ width: 20, height: 20 }} /><div className="col g2 grow"><div className="sk sk-line" style={{ width: '40%' }} /><div className="sk sk-line" style={{ width: '25%' }} /></div></div>)}
+        {rows?.map((r) => (
+          <div key={r.id} className="row g3 acc-sess">
+            <ProviderIcon p={r.provider} />
+            <div className="col g0 grow minw0"><p className="fw5">{names[r.provider] ?? r.provider}</p><p className="t12 muted trunc">{r.provider === 'phone' ? fmtPhone(r.label) : r.label}</p></div>
+            <button type="button" className="btn btn-outline btn-sm" disabled={only} title={only ? t.lastMethod : undefined} onClick={() => setDel(r)}><I n="unlink" />{t.unlink}</button>
+          </div>
+        ))}
+        {rows && LINKABLE.filter((p) => !linkedSet.has(p)).map((p) => (
+          <div key={p} className="row g3 acc-sess">
+            <ProviderIcon p={p} />
+            <div className="col g0 grow minw0"><p className="fw5">{names[p]}</p><p className="t12 muted">{t.notLinked}</p></div>
+            {!enabled[p] && <SoonBadge lang={lang} />}
+            <button type="button" className="btn btn-outline btn-sm" disabled={!enabled[p]} onClick={() => link(p)}><I n="link" />{t.link}</button>
+          </div>
+        ))}
+      </div>
+
+      <Modal open={!!del} onClose={() => setDel(null)} title={del ? t.unlinkQ(names[del.provider]) : ''} sub={del?.provider === 'phone' ? t.unlinkPhone : t.unlinkText}
+        footer={<><button type="button" className="btn btn-outline" onClick={() => setDel(null)}>{t.cancel}</button><button type="button" className="btn btn-destructive" disabled={busy} onClick={() => void unlink()}>{busy && <I n="loader" className="spin" />}{t.unlink}</button></>} />
+      <Modal open={mailOpen} onClose={() => setMailOpen(false)} title={t.linkEmailT} sub={t.linkEmailSub}
+        footer={<><button type="button" className="btn btn-outline" onClick={() => setMailOpen(false)}>{t.cancel}</button><button type="button" className="btn btn-primary" disabled={busy || !email.trim()} onClick={() => void sendLink()}>{busy && <I n="loader" className="spin" />}{t.sendLink}</button></>}>
+        <div className="dialog-b col g2">
+          <div className="field">
+            <label className="label" htmlFor="ln-em">{t.email}</label>
+            <input id="ln-em" type="email" inputMode="email" autoComplete="email" className={'input' + (mailErr ? ' is-error' : '')} value={email} maxLength={200} placeholder="name@company.uz"
+              onChange={(e) => { setEmail(e.target.value); setMailErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void sendLink(); } }} aria-invalid={!!mailErr || undefined} aria-describedby={mailErr ? 'ln-em-e' : undefined} autoFocus />
+            {mailErr && <p className="ferr" id="ln-em-e"><I n="alert" s={12} />{mailErr}</p>}
+          </div>
+        </div>
+      </Modal>
+    </div>
   );
 }
 
@@ -218,13 +334,14 @@ function Security({ t }: { t: TT }) {
       setBusy(false);
     }
   };
-  const delOk = delText.trim().toLowerCase() === t.delWord && delPw.length > 0;
+  const hasPw = me.user.hasPassword;
+  const delOk = delText.trim().toLowerCase() === t.delWord && (!hasPw || delPw.length > 0);
   const deleteAcc = async () => {
     if (!delOk) return;
     setBusy(true);
     setDelErr('');
     try {
-      await api.del('/me', { password: delPw });
+      await api.del('/me', hasPw ? { password: delPw } : {});
       toast(t.deleted);
       setMe(null);
       nav('/', { replace: true });
@@ -242,7 +359,13 @@ function Security({ t }: { t: TT }) {
 
   return (
     <div className="col g4" style={{ maxWidth: 880 }}>
-      <form className="card" onSubmit={changePw} noValidate>
+      {!hasPw && (
+        <div className="card">
+          <div className="card-h"><div className="col g0"><p className="t16 fw6">{t.pwTitle}</p><p className="t12 muted">{t.pwSub}</p></div></div>
+          <div className="card-b"><p className="muted">{t.pwNone}</p></div>
+        </div>
+      )}
+      {hasPw && <form className="card" onSubmit={changePw} noValidate>
         <div className="card-h"><div className="col g0"><p className="t16 fw6">{t.pwTitle}</p><p className="t12 muted">{t.pwSub}</p></div></div>
         <div className="card-b grid c2 g4">
           <div className="span2 acc-half"><PwInput id="pw-cur" label={t.pwCur} value={cur} onChange={(v) => { setCur(v); setPwErr(null); }} t={t} invalid={pwErr?.f === 'cur'} auto="current-password" /></div>
@@ -251,7 +374,7 @@ function Security({ t }: { t: TT }) {
           {pwErr ? <p className="ferr span2" role="alert"><I n="alert" s={12} />{pwErr.text}</p> : <p className="help span2">{t.pwHelp}</p>}
         </div>
         <div className="card-f"><button type="submit" className="btn btn-primary" disabled={pwBusy || !cur || !next || !rep}>{pwBusy && <I n="loader" className="spin" />}{t.pwBtn}</button></div>
-      </form>
+      </form>}
 
       <div className="card">
         <div className="card-h acc-wrap-h"><div className="col g0"><p className="t16 fw6">{t.sessions}</p><p className="t12 muted">{t.sessionsSub}</p></div>
@@ -280,7 +403,7 @@ function Security({ t }: { t: TT }) {
         <div className="dialog-h"><span className="stub-ico err" style={{ width: 40, height: 40, marginBottom: 8 }}><I n="trash" s={20} /></span><h2 className="t20 fw6">{t.delAccQ}</h2><p className="muted">{t.delAccLong(me.usage.linksTotal)}</p></div>
         <div className="dialog-b col g4">
           <div className="field"><label className="label" htmlFor="del-w">{t.typeDelete} <span className="mono">{t.delWord}</span></label><input id="del-w" className="input mono" value={delText} onChange={(e) => setDelText(e.target.value)} autoComplete="off" /></div>
-          <PwInput id="del-pw" label={t.delPw} value={delPw} onChange={(v) => { setDelPw(v); setDelErr(''); }} t={t} invalid={!!delErr} auto="current-password" />
+          {hasPw && <PwInput id="del-pw" label={t.delPw} value={delPw} onChange={(v) => { setDelPw(v); setDelErr(''); }} t={t} invalid={!!delErr} auto="current-password" />}
           {delErr && <p className="ferr" role="alert"><I n="alert" s={12} />{delErr}</p>}
         </div>
       </Modal>
@@ -302,7 +425,7 @@ function Team({ t }: { t: TT }) {
   const locked = max <= 1;
   const need = firstPlanWhere(config, (l) => l.team > 1) ?? 'business';
   const needMax = config?.plans.find((p) => p.id === need)?.limits.team ?? 5;
-  const nm = me.user.name || fmtPhone(me.user.phone);
+  const nm = userLabel(me.user);
   return (
     <>
       {locked && <LockBar icon="users" title={t.teamLock(planName(need, lang))} text={t.teamLockText(needMax)} plan={planName(need, lang)} t={t} />}
@@ -313,7 +436,7 @@ function Team({ t }: { t: TT }) {
         <div className="tbl-wrap"><table className="tbl">
           <thead><tr><th>{t.member}</th><th>{t.role}</th><th className="dk">{t.status}</th></tr></thead>
           <tbody><tr>
-            <td><div className="row g3"><span className="avatar">{initials(me.user.name, (me.user.phone || '??').slice(-2))}</span><div className="col g0 minw0"><p className="fw5 trunc">{nm}</p><p className="t12 muted mono trunc">{fmtPhone(me.user.phone)}</p></div></div></td>
+            <td><div className="row g3"><span className="avatar">{initials(me.user.name, (me.user.phone || '??').slice(-2))}</span><div className="col g0 minw0"><p className="fw5 trunc">{nm}</p><p className="t12 muted mono trunc">{fmtPhone(me.user.phone) || me.user.email}</p></div></div></td>
             <td><span className="badge b-acc">{t.rOwner}</span></td>
             <td className="dk"><span className="badge b-ok">{t.active}</span></td>
           </tr></tbody>
