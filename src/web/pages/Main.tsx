@@ -175,14 +175,14 @@ export default function Main() {
             </div>
 
             <div className="col g3">
-              <div className="card fragment" aria-label={t.fragAria} role="img">
+              <div className="card fragment" id="example" aria-label={t.fragAria} role="img">
                 <div className="card-h">
                   <div className="col g0 minw0">
                     <span className="fw6 trunc">{t.fragName}</span>
                     <span className="row g2"><span className="mono acc" style={{ fontSize: 13 }}>qr2.uz/menu-cafe</span><span className="chip-tasix"><I n="network" />TAS-IX</span></span>
                   </div>
-                  <div className="qrthumb shrink0" style={{ padding: 6, background: '#ffffff', border: '1px solid var(--border)' }}>
-                    <QrCode text="https://qr2.uz/menu-cafe?qr" size={64} o={CAFE_QR} logoNode={<CafeLogo />} aria="" />
+                  <div className="qrthumb shrink0" style={{ padding: 3, background: '#ffffff', border: '1px solid var(--border)' }}>
+                    <QrCode text="https://qr2.uz/#example" size={68} quiet={1} logoFrac={0.29} o={CAFE_QR} logoNode={<CafeLogo />} aria="" />
                   </div>
                 </div>
                 <div className="card-b col g4">

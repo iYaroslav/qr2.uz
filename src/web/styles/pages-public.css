@@ -44,3 +44,4 @@
 
 /* в .ig рамку фокуса рисует сам контейнер (:focus-within) — у поля внутри своя не нужна */
 .ig input:focus-visible{outline:none}
+#example{scroll-margin-top:88px}

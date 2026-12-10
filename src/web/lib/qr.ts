@@ -14,7 +14,7 @@ export function qrOpts(c: QrConfig | null | undefined): QrOpts {
   return { ...QR_DEFAULTS, ...(c || {}) } as QrOpts;
 }
 
-const Q = 2; // тихая зона в модулях (минимум для сканеров с рамкой — 2, без рамки фон белый всё равно)
+const Q_DEFAULT = 2; // тихая зона в модулях по умолчанию
 const f = (n: number) => Math.round(n * 1000) / 1000;
 
 export interface QrGeom { n: number; total: number; data: string; eyesOuter: string; eyesInner: string; logoBox: number }
@@ -24,14 +24,14 @@ function rr(x: number, y: number, w: number, h: number, r: number): string {
   return `M${f(x + r)} ${y}h${f(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${f(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${f(-(w - 2 * r))}a${r} ${r} 0 0 1 ${-r} ${-r}v${f(-(h - 2 * r))}a${r} ${r} 0 0 1 ${r} ${-r}z`;
 }
 
-export function qrGeom(text: string, o: Pick<QrOpts, 'style' | 'eyes' | 'logo'>): QrGeom {
+export function qrGeom(text: string, o: Pick<QrOpts, 'style' | 'eyes' | 'logo'>, Q = Q_DEFAULT, logoFrac = 0.22): QrGeom {
   const qr = qrcode(0, o.logo ? 'H' : 'M');
   qr.addData(text, 'Byte');
   qr.make();
   const N = qr.getModuleCount();
   const finder = (x: number, y: number) => (x < 7 && y < 7) || (x >= N - 7 && y < 7) || (x < 7 && y >= N - 7);
   // логотип ≈ 22 % стороны, нечётное число модулей по центру
-  let lb = Math.round(N * 0.22);
+  let lb = Math.round(N * logoFrac);
   if (lb % 2 === 0) lb += 1;
   const l0 = (N - lb) / 2;
   const inLogo = (x: number, y: number) => o.logo && x >= l0 - 0.5 && x < l0 + lb - 0.5 && y >= l0 - 0.5 && y < l0 + lb - 0.5;
