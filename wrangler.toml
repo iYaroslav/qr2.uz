@@ -7,11 +7,15 @@ workers_dev = true
 routes = [
   { pattern = "qr2.uz", custom_domain = true },
   { pattern = "www.qr2.uz", custom_domain = true },
+  # админка: только /api/admin/* и сборка dist/_root (src/server/app.ts)
+  { pattern = "root.qr2.uz", custom_domain = true },
 ]
 
 [vars]
 SHORT_HOST = "qr2.uz"
 EXTRA_HOSTS = "www.qr2.uz,qr2-uz.workers.dev"
+# хост админки; локально — ADMIN_HOST=root.localhost в .dev.vars
+ADMIN_HOST = "root.qr2.uz"
 
 [assets]
 directory = "./dist"
