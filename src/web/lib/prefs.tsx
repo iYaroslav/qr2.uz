@@ -23,6 +23,15 @@ const deviceOf = (w: number): Device => (w < 768 ? 'mobile' : w < 1280 ? 'tablet
 const read = (k: string): string | null => {
   try { return localStorage.getItem(k); } catch { return null; }
 };
+const forget = (k: string) => {
+  try { localStorage.removeItem(k); } catch { /* приватный режим */ }
+};
+/** Язык из настроек браузера: первый из предпочитаемых, который мы знаем; иначе русский. */
+const browserLang = (): Lang => {
+  const ls = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
+  for (const x of ls) { const m = /^(uz|ru)/i.exec(x || ''); if (m) return m[1].toLowerCase() as Lang; }
+  return 'ru';
+};
 const write = (k: string, v: string) => {
   try { localStorage.setItem(k, v); } catch { /* приватный режим — живём без памяти */ }
 };
@@ -53,12 +62,19 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [device]);
   useEffect(() => { root.lang = lang; }, [lang]);
 
-  const setLang = useCallback((l: Lang) => { write('qr2.lang', l); setLangS(l); }, []);
-  const setTheme = useCallback((t: ThemePref) => { write('qr2.theme', t); setThemeS(t); }, []);
+  // Выбор, совпадающий с настройками браузера/системы, не запоминаем — остаётся «авто» и следует за ними дальше.
+  const setLang = useCallback((l: Lang) => {
+    if (l === browserLang()) forget('qr2.lang'); else write('qr2.lang', l);
+    setLangS(l);
+  }, []);
+  const setTheme = useCallback((t: ThemePref) => {
+    if (t === 'system') forget('qr2.theme'); else write('qr2.theme', t);
+    setThemeS(t);
+  }, []);
   const value = useMemo<Prefs>(() => ({
     lang, setLang, toggleLang: () => setLang(lang === 'ru' ? 'uz' : 'ru'),
-    theme, dark, setTheme, toggleTheme: () => setTheme(dark ? 'light' : 'dark'), device,
-  }), [lang, setLang, theme, dark, setTheme, device]);
+    theme, dark, setTheme, toggleTheme: () => setTheme(!dark === sysDark ? 'system' : dark ? 'light' : 'dark'), device,
+  }), [lang, setLang, theme, dark, sysDark, setTheme, device]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
