@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { I, Logo, Modal } from './ui';
-import { usePrefs, useT, type Lang } from '../lib/prefs';
+import { usePrefs, useT, type Lang, type ThemePref } from '../lib/prefs';
 import { useAuth } from '../lib/auth';
 import { api, ApiErr, type AppConfig, type PlanId } from '../lib/api';
 import { fmtNum } from '../lib/format';
@@ -11,8 +11,8 @@ import { errText } from '../lib/errors';
 import { toast, Toasts } from '../lib/toast';
 
 const TH = {
-  ru: { navLabel: 'Основная навигация', navPricing: 'Тарифы', navFaq: 'Вопросы', login: 'Войти', start: 'Начать бесплатно', cabinet: 'В кабинет', langCode: 'RU', langAria: 'Язык интерфейса', themeAria: 'Сменить тему' },
-  uz: { navLabel: 'Asosiy navigatsiya', navPricing: 'Tariflar', navFaq: 'Savollar', login: 'Kirish', start: 'Bepul boshlash', cabinet: 'Kabinetga', langCode: 'UZ', langAria: 'Interfeys tili', themeAria: 'Mavzuni almashtirish' },
+  ru: { navLabel: 'Основная навигация', navPricing: 'Тарифы', navFaq: 'Вопросы', login: 'Войти', start: 'Начать бесплатно', cabinet: 'В кабинет', langCode: 'RU', langAria: 'Язык интерфейса', themeAria: 'Тема', light: 'Светлая', dark: 'Тёмная', system: 'Авто', startShort: 'Начать' },
+  uz: { navLabel: 'Asosiy navigatsiya', navPricing: 'Tariflar', navFaq: 'Savollar', login: 'Kirish', start: 'Bepul boshlash', cabinet: 'Kabinetga', langCode: 'UZ', langAria: 'Interfeys tili', themeAria: 'Mavzu', light: 'Yorug‘', dark: 'Qorong‘i', system: 'Avto', startShort: 'Boshlash' },
 };
 
 /** Прокрутка: к якорю (#api, #faq) или наверх при смене страницы. */
@@ -27,14 +27,26 @@ function useScrollOnNav() {
   }, [pathname, hash]);
 }
 
+/** Выбор темы: светлая / тёмная / авто (как в системе). */
+export function ThemeSeg() {
+  const { theme, setTheme } = usePrefs();
+  const t = useT(TH);
+  const items: [ThemePref, string, string][] = [['light', 'sun', t.light], ['dark', 'moon', t.dark], ['system', 'monitor', t.system]];
+  return (
+    <div className="seg seg-theme" role="group" aria-label={t.themeAria}>
+      {items.map(([k, icon, l]) => <button key={k} type="button" className={theme === k ? 'is-on' : ''} aria-pressed={theme === k} aria-label={l} title={l} onClick={() => setTheme(k)}><I n={icon} /></button>)}
+    </div>
+  );
+}
+
 /** Переключатели языка и темы — кнопки из шапки прототипа. */
 export function LangThemeButtons() {
-  const { toggleLang, toggleTheme, dark } = usePrefs();
+  const { toggleLang } = usePrefs();
   const t = useT(TH);
   return (
     <>
       <button type="button" className="btn btn-ghost btn-sm tap" onClick={toggleLang} aria-label={t.langAria}><I n="langs" /><span className="mono">{t.langCode}</span></button>
-      <button type="button" className="btn btn-ghost btn-icon btn-sm tap" onClick={toggleTheme} aria-label={t.themeAria}><I n={dark ? 'sun' : 'moon'} /></button>
+      <ThemeSeg />
     </>
   );
 }
@@ -61,7 +73,7 @@ export function PublicHeader({ active }: { active?: 'pricing' }) {
           ) : (
             <>
               <Link to="/login" className="btn btn-ghost btn-sm dk">{t.login}</Link>
-              <Link to="/signup" className="btn btn-primary btn-sm">{t.start}</Link>
+              <Link to="/signup" className="btn btn-primary btn-sm"><span className="dk">{t.start}</span><span className="mb">{t.startShort}</span></Link>
             </>
           )}
         </div>

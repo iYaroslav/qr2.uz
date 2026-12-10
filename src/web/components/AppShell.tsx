@@ -8,6 +8,7 @@ import { api, type LinksPage } from '../lib/api';
 import { fmtPhone, fmtNum } from '../lib/format';
 import { I, Logo, Menu, MenuItem, MenuSep } from './ui';
 import { Toasts } from '../lib/toast';
+import { ThemeSeg } from './Public';
 
 export type NavKey = 'dashboard' | 'links' | 'qr' | 'pages' | 'domains' | 'billing' | 'settings';
 
@@ -177,7 +178,7 @@ function Drawer({ open, onClose, active }: { open: boolean; onClose(): void; act
 
 function Topbar({ onSearch, onMenu }: { onSearch(): void; onMenu(): void }) {
   const t = useT(TT);
-  const { dark, toggleTheme, toggleLang } = usePrefs();
+  const { toggleLang } = usePrefs();
   const me = useMe();
   const { logout } = useAuth();
   const nav = useNavigate();
@@ -193,7 +194,7 @@ function Topbar({ onSearch, onMenu }: { onSearch(): void; onMenu(): void }) {
         <Link to="/app/links/new" className="btn btn-primary btn-sm dk"><I n="plus" />{t.create}</Link>
         <span className="vr dk" style={{ margin: '12px 4px' }} />
         <button type="button" className="btn btn-ghost btn-sm dk tap" onClick={toggleLang} aria-label={t.langAria}><I n="langs" /><span className="mono">{t.langCode}</span></button>
-        <button type="button" className="btn btn-ghost btn-icon btn-sm tap" onClick={toggleTheme} aria-label={t.themeAria}><I n={dark ? 'sun' : 'moon'} /></button>
+        <ThemeSeg />
         <Menu width={280} trigger={
           <button type="button" className="btn btn-ghost btn-sm tap" style={{ padding: '0 4px' }} aria-label={t.profile}><span className="avatar">{initials(me.user.name, me.user.phone)}</span><I n="chev-d" s={12} className="dk muted" /></button>
         }>

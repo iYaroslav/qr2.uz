@@ -12,7 +12,6 @@ interface Prefs {
   theme: ThemePref;
   dark: boolean;
   setTheme(t: ThemePref): void;
-  toggleTheme(): void;
   device: Device;
 }
 
@@ -73,7 +72,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, []);
   const value = useMemo<Prefs>(() => ({
     lang, setLang, toggleLang: () => setLang(lang === 'ru' ? 'uz' : 'ru'),
-    theme, dark, setTheme, toggleTheme: () => setTheme(!dark === sysDark ? 'system' : dark ? 'light' : 'dark'), device,
+    theme, dark, setTheme, device,
   }), [lang, setLang, theme, dark, sysDark, setTheme, device]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

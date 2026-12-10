@@ -208,6 +208,9 @@
 .seg{display:inline-flex;padding:3px;gap:2px;background:var(--muted);border-radius:var(--radius);border:1px solid var(--border)}
 .seg button{height:30px;padding:0 10px;border:0;background:transparent;border-radius:6px;color:var(--muted-foreground);font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .seg button:hover{color:var(--foreground)}
+.seg-theme{padding:2px;flex:none}
+.seg-theme button{width:28px;height:28px;padding:0;justify-content:center}
+.qr.is-mobile .seg-theme button{width:26px}
 .seg button.is-on{background:var(--card);color:var(--foreground);box-shadow:var(--shadow-1)}
 
 /* table */
