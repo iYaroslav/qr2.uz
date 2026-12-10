@@ -399,12 +399,10 @@
 .qr h1,.qr h2,.t48,.t32,.t24,.t20,.kpi .v{font-family:var(--font-display);letter-spacing:-.01em}
 .t48.fw7,.t32.fw7,.t24.fw7,.t20.fw7{font-weight:600}
 .logo{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;gap:0;align-items:center;white-space:nowrap}
-.logo .lq{display:inline-block;width:1.08em;height:1.08em;margin:0 .07em 0 .05em;flex-shrink:0}
-.logo .lq img{display:block;width:100%;height:100%}
-.logo .lq .d{display:none}
-.dark .logo .lq .l{display:none}
-.dark .logo .lq .d{display:block}
-.logo .ltld{font-weight:500;color:var(--muted-foreground)}
+/* знак как на OG-превью: плитка .96em, зазоры .04em, чуть ниже середины прописных; синий в обеих темах */
+.qr .logo,.qr a.logo:hover{color:var(--foreground)}
+.logo .lq{display:block;width:.96em;height:.96em;margin:0 .04em;flex-shrink:0;position:relative;top:.02em;-webkit-user-drag:none}
+.logo .ltld{font-weight:500;letter-spacing:-.02em;color:var(--muted-foreground)}
 .brand-img{display:block;height:auto;max-width:100%}
 .brand-img.d{display:none}
 .dark .brand-img.l{display:none}

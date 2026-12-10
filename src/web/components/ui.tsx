@@ -6,6 +6,7 @@ import { Dialog as D, DropdownMenu as DM } from 'radix-ui';
 import { usePrefs } from '../lib/prefs';
 import { copyText } from '../lib/useApi';
 import { toast } from '../lib/toast';
+import { MARK_BLUE, MARK_PATH, MARK_RADIUS, MARK_VIEWBOX } from './brand-mark';
 
 /** Иконка Lucide из qr2.css: <I n="copy" />, размеры 12/16/20/24. */
 export function I({ n, s, className = '' }: { n: string; s?: 12 | 16 | 20 | 24 | 32; className?: string }) {
@@ -17,11 +18,21 @@ export const Img = forwardRef<HTMLImageElement, ImgHTMLAttributes<HTMLImageEleme
   return <img ref={ref} draggable={false} onDragStart={(e) => e.preventDefault()} {...props} />;
 });
 
-/** Логотип: «QR» + плитка (своя картинка на тему) + «.uz». */
+/** Знак QR2.uz — синяя плитка с настоящим QR и «2» (геометрия из scripts/brand/build-icons.mjs), одинаковый в обеих темах. */
+export function BrandMark({ className, size, title }: { className?: string; size?: number | string; title?: string }) {
+  return (
+    <svg className={className} width={size} height={size} viewBox={`0 0 ${MARK_VIEWBOX} ${MARK_VIEWBOX}`} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title} focusable="false">
+      <rect width={MARK_VIEWBOX} height={MARK_VIEWBOX} rx={MARK_RADIUS} fill={MARK_BLUE} />
+      <path d={MARK_PATH} fill="#fff" />
+    </svg>
+  );
+}
+
+/** Логотип: «QR» + знак + «.uz» (как на OG-превью). */
 export function Logo({ to = '/', size, className = '', style }: { to?: string | null; size?: number; className?: string; style?: React.CSSProperties }) {
   const inner = (
     <>
-      QR<span className="lq"><Img className="l" src="/brand/mark-ui-light.svg" alt="2" /><Img className="d" src="/brand/mark-ui-dark.svg" alt="2" /></span><span className="ltld">.uz</span>
+      <span className="lqr">QR</span><BrandMark className="lq" /><span className="ltld">.uz</span>
     </>
   );
   const st = { ...(size ? { fontSize: size } : {}), ...style };
