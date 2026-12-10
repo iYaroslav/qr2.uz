@@ -12,6 +12,7 @@ export type BioSocial = 'instagram' | 'telegram' | 'youtube' | 'phone' | 'email'
 export type BioBlock =
   | { kind: 'link'; label: string; url: string }
   | { kind: 'head'; label: string }
+  | { kind: 'text'; label: string }
   | { kind: 'div' };
 
 export interface BioPublic {
@@ -24,6 +25,9 @@ export interface BioPublic {
   socials: { kind: BioSocial; url: string }[];
   blocks: BioBlock[];
   branding: boolean;
+  /** цвет главной кнопки из набора редактора; null — акцент темы (формат — src/shared/bio.ts) */
+  button?: { bg: string; fg: string } | null;
+  serif?: boolean;
 }
 
 const T = {
@@ -65,10 +69,10 @@ function initials(s: string): string {
   return s.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'QR';
 }
 
-function Frame({ dark, children }: { dark?: boolean; children: React.ReactNode }) {
+function Frame({ theme, serif, children }: { theme?: 'light' | 'dark' | null; serif?: boolean; children: React.ReactNode }) {
   return (
     <div className="stage">
-      <div className={dark ? 'dark' : undefined} style={{ background: 'var(--surface)', color: 'var(--foreground)', minHeight: '100dvh', padding: '48px 16px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div className={theme === 'dark' ? 'dark' : theme === 'light' ? 'qr' : undefined} style={{ ...(serif ? { fontFamily: "Georgia, 'Times New Roman', serif" } : {}), background: 'var(--surface)', color: 'var(--foreground)', minHeight: '100dvh', padding: '48px 16px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         <div className="col g6" style={{ width: '100%', maxWidth: 480, alignItems: 'center' }}>{children}</div>
       </div>
     </div>
@@ -118,7 +122,7 @@ export default function Bio() {
   const links = data.blocks.filter((b) => b.kind === 'link');
   let firstLink = true;
   return (
-    <Frame dark={data.theme === 'dark'}>
+    <Frame theme={data.theme} serif={data.serif}>
       <div className="col g3" style={{ alignItems: 'center', textAlign: 'center' }}>
         {data.avatar ? <Img className="bio-avatar" src={data.avatar} alt="" /> : <span className="avatar lg" aria-hidden="true">{initials(data.title)}</span>}
         <div className="col g1">
@@ -139,11 +143,12 @@ export default function Bio() {
         <nav className="col g3 w100" aria-label={t.links}>
           {data.blocks.map((b, i) => {
             if (b.kind === 'head') return <p key={i} className="t12 muted upper fw6" style={{ marginTop: 8 }}>{b.label}</p>;
+            if (b.kind === 'text') return <p key={i} className="t12 muted center" style={{ whiteSpace: 'pre-line' }}>{b.label}</p>;
             if (b.kind === 'div') return <div key={i} className="hr" style={{ margin: '4px 0' }} />;
             const primary = firstLink;
             firstLink = false;
             return (
-              <a key={i} href={safeHref(b.url)} className={(primary ? 'btn btn-primary' : 'btn btn-outline') + ' w100 bio-link'} rel="noopener">
+              <a key={i} href={safeHref(b.url)} className={(primary ? (data.button ? 'btn' : 'btn btn-primary') : 'btn btn-outline') + ' w100 bio-link'} style={primary && data.button ? { background: data.button.bg, color: data.button.fg, borderColor: 'transparent' } : undefined} rel="noopener">
                 <span className="row g3 minw0"><I n={linkIcon(b.url)} s={20} /><span className="trunc">{b.label}</span></span><I n="chev-r" />
               </a>
             );

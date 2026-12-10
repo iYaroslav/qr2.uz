@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { and, count, eq, gte, ne, sql } from 'drizzle-orm';
-import { links, sessions, users, invoices, subscriptions, clicks } from '../db/schema';
+import { links, sessions, users, invoices, subscriptions, clicks, bioPages } from '../db/schema';
 import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '../http';
 import { hashPassword, newId, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
@@ -159,6 +159,7 @@ account.delete('/me', async (c) => {
   const db = c.env.db;
   await db.delete(clicks).where(eq(clicks.userId, u.id));
   await db.delete(links).where(eq(links.userId, u.id));
+  await db.delete(bioPages).where(eq(bioPages.userId, u.id));
   await db.delete(sessions).where(eq(sessions.userId, u.id));
   await db.delete(subscriptions).where(eq(subscriptions.userId, u.id));
   await db.delete(invoices).where(eq(invoices.userId, u.id));

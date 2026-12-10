@@ -109,3 +109,17 @@ export const invoices = sqliteTable('invoices', {
   createdAt: integer('created_at').notNull(),
   paidAt: integer('paid_at'),
 }, (t) => [index('invoices_user').on(t.userId), uniqueIndex('invoices_number').on(t.number)]);
+
+/** Страница link-in-bio (/b/<slug>). Черновик редактора — JSON как есть; published — готовый ответ GET /api/bio/:slug. */
+export const bioPages = sqliteTable('bio_pages', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  draft: text('draft').notNull(), // JSON черновика редактора
+  dirty: integer('dirty', { mode: 'boolean' }).notNull().default(true), // черновик отличается от опубликованного
+  slug: text('slug'), // адрес опубликованной страницы
+  slugKey: text('slug_key'), // slug в нижнем регистре — уникален среди опубликованных
+  published: text('published'), // JSON BioPublic без branding; null — не опубликована
+  publishedAt: integer('published_at'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => [uniqueIndex('bio_pages_slug_key').on(t.slugKey), index('bio_pages_user').on(t.userId)]);

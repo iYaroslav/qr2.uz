@@ -8,6 +8,7 @@ import stats from './routes/stats';
 import redirect, { handleRedirect, isSlugPath } from './routes/redirect';
 import billing from './routes/billing';
 import admin from './routes/admin';
+import bio from './routes/bio';
 import { PLANS, limitsForJson } from '../shared/plans';
 
 /** Приложение целиком: API под /api, короткие ссылки в корне, остальное — статика SPA. */
@@ -50,6 +51,7 @@ export function createApp() {
   api.route('/', redirect);
   api.route('/', billing);
   api.route('/', admin);
+  api.route('/', bio);
   api.all('*', () => { throw new ApiError(404, 'not_found'); });
 
   app.route('/api', api);
