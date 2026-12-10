@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru" class="qr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<title>QR2.uz — админка</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
+<script>
+  // Тема и ширина — до первого рендера. Админка только на русском.
+  (function () {
+    var d = document.documentElement, t = 'system';
+    try { t = localStorage.getItem('qr2.theme') || 'system'; } catch (e) {}
+    var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (dark) d.classList.add('dark');
+    var w = window.innerWidth;
+    d.classList.add(w < 768 ? 'is-mobile' : w < 1280 ? 'is-tablet' : 'is-desktop');
+  })();
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="./admin/main.tsx"></script>
+</body>
+</html>

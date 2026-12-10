@@ -6,7 +6,8 @@
   "scripts": {
     "dev:web": "vite",
     "dev:api": "wrangler dev --local",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && vite build -c vite.admin.config.ts",
+    "dev:admin": "vite -c vite.admin.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",

@@ -1,0 +1,73 @@
+/* Админка (root.qr2.uz): только недостающее поверх qr2.css; тот же визуальный язык, что у кабинета. */
+.adm-mark { align-items: center; }
+.adm-mark .logo { font-size: 18px; }
+.adm-badge { height: 22px; }
+.adm-home { color: inherit; text-decoration: none; display: inline-flex; }
+.qr.is-tablet .sidebar .adm-mark .logo .lqr, .qr.is-tablet .sidebar .adm-mark .logo .ltld, .qr.is-tablet .sidebar .adm-badge { display: none; }
+
+/* вход и 2FA */
+.adm-center { display: flex; flex-direction: column; background: var(--surface); }
+.adm-center-h { padding: 16px 24px; }
+.adm-center-m { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px 64px; }
+.adm-auth { width: 420px; max-width: 100%; }
+.adm-auth.is-wide { width: 520px; }
+.adm-auth > .card-b { padding: 32px; }
+.qr.is-mobile .adm-auth > .card-b { padding: 24px 20px; }
+.qr.is-mobile .adm-center-h { padding: 12px 16px; }
+.adm-code { letter-spacing: .3em; font-size: 22px; text-align: center; width: 200px; max-width: 100%; }
+.qr.is-mobile .adm-code { width: 100%; }
+.adm-steps { list-style: none; margin: 0; padding: 0; }
+.adm-qr { padding: 12px; background: #fff; border-radius: var(--radius); border: 1px solid var(--border); align-self: flex-start; line-height: 0; }
+.adm-secret { padding: 8px 8px 8px 12px; background: var(--muted); border-radius: var(--radius); align-items: center; }
+.adm-secret code { font-size: 14px; word-break: break-all; }
+.adm-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 16px; background: var(--muted); border-radius: var(--radius); }
+.adm-codes code { font-size: 15px; text-align: center; padding: 4px 0; }
+.adm-check { align-items: center; cursor: pointer; }
+
+/* оболочка */
+.adm-bottom { height: 64px; border-top: 1px solid var(--border); background: var(--card); }
+.adm-bottom a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; line-height: 14px; font-weight: 500; text-decoration: none; min-height: 44px; color: var(--muted-foreground); }
+.adm-bottom a.is-on { color: var(--accent); }
+.adm-bottom a span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* сводка */
+.adm-kpi-link { color: inherit; text-decoration: none; transition: border-color .15s; }
+.adm-kpi-link:hover { border-color: var(--accent); }
+.adm-seg-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 48px; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; transition: background-color .15s; }
+.adm-seg-row:hover { background: var(--muted); }
+.adm-seg-row:last-child { border-bottom: 0; }
+.adm-seg-row .track { height: 6px; background: var(--muted); border-radius: 999px; overflow: hidden; }
+.adm-seg-row .track > span { display: block; height: 100%; background: var(--chart-1); border-radius: 999px; }
+.adm-seg-row .badge { justify-self: start; }
+.seg-churned { opacity: .65; }
+.fg { color: var(--foreground); }
+.lk-dim { opacity: .55; transition: opacity .12s; }
+
+/* пользователи */
+.adm-filters { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.adm-search { min-width: 220px; max-width: 360px; }
+.adm-sel { width: auto; }
+.adm-date input { width: 150px; }
+.adm-tbl td { overflow: hidden; }
+.adm-ulink { color: inherit; text-decoration: none; }
+a.rowcard.adm-ulink:hover, .adm-tbl tr:hover { background: var(--muted); }
+.qr.is-mobile .adm-search { min-width: 0; max-width: none; flex-basis: 100%; }
+.qr.is-mobile .adm-filters .adm-sel { flex: 1 1 40%; min-width: 0; }
+.qr.is-mobile .adm-filters .adm-date { flex: 1 1 40%; }
+.qr.is-mobile .adm-filters .adm-date input { width: 100%; }
+.qr.is-mobile .adm-sort { margin-left: 0; flex: 1 1 100%; }
+
+/* карточка */
+.adm-dl { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.adm-dl-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; font-size: 13px; line-height: 20px; }
+.adm-dl-row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.adm-li { padding: 10px 20px; border-bottom: 1px solid var(--border); align-items: center; }
+.adm-li:last-child { border-bottom: 0; }
+.adm-time { width: 112px; }
+.adm-card-grid > .card { min-width: 0; }
+.adm-ev-ico { width: 32px; height: 32px; border-radius: var(--radius); display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); flex: none; }
+.adm-rep { align-items: flex-start; }
+.qr.is-mobile .adm-li { padding: 10px 16px; }
+.qr.is-mobile .adm-time { width: auto; }
+.qr.is-mobile .adm-dl-row { grid-template-columns: 120px minmax(0, 1fr); }
+.qr.is-tablet .adm-card-grid { grid-template-columns: minmax(0, 1fr); }
