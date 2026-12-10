@@ -14,7 +14,7 @@ export type StubKind = 'notfound' | 'expired' | 'password' | 'blocked' | 'disabl
 
 /** Заглушка редиректора: SPA index.html с меткой состояния и нужным HTTP-кодом. */
 export async function stubPage(deps: Deps, req: Request, kind: StubKind, slug: string, status: number): Promise<Response> {
-  const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
+  const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' };
   if (!deps.assets) return new Response(`<!doctype html><title>${kind}</title>`, { status, headers });
   const res = await deps.assets.fetch(new Request(new URL('/index.html', req.url)));
   if (!res.ok) throw new Error(`assets index.html: HTTP ${res.status}`);

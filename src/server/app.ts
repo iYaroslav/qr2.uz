@@ -59,7 +59,15 @@ export function createApp() {
     const slug = isSlugPath(url.pathname);
     if (slug) return handleRedirect(c.env, c.req.raw, slug);
     if (!c.env.assets) return c.text('not found', 404);
-    return c.env.assets.fetch(c.req.raw);
+    const res = await c.env.assets.fetch(c.req.raw);
+    const out = new Response(res.body, res);
+    out.headers.set('x-content-type-options', 'nosniff');
+    out.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+    if ((out.headers.get('content-type') || '').includes('text/html')) {
+      out.headers.set('x-frame-options', 'DENY');
+      out.headers.set('cache-control', 'no-cache');
+    }
+    return out;
   });
 
   app.onError((err, c) => {
