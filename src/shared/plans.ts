@@ -1,4 +1,4 @@
-// Тарифы — заглушка владельца (docs/features.md §3). Цены в сумах с НДС, в API — тийины (×100).
+// Тарифы — заглушка владельца (docs/features.md §3). Цены в сумах, в API — тийины (×100).
 export type PlanId = 'free' | 'start' | 'business' | 'pro';
 export const PLAN_IDS: PlanId[] = ['free', 'start', 'business', 'pro'];
 

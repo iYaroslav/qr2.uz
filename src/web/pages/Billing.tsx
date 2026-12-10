@@ -19,7 +19,7 @@ const T = {
     perMonth: 'сум/мес', sum: 'сум', changePlan: 'Сменить тариф', choosePlan: 'Выбрать тариф', renew: 'Продлить',
     method: 'Способ оплаты', methodText: 'Карты Uzcard и Humo через Click, Payme или Uzum. Автосписаний нет — тариф продлевается оплатой вручную.', paidUntil: 'Оплачено до', freeNote: 'Бесплатный тариф не требует оплаты.',
     choose: 'Выберите тариф', monthly: 'Помесячно', yearly: 'За год', currentShort: 'Текущий', back: 'Назад', continue: 'Продолжить',
-    payWith: 'Способ оплаты', summary: 'Ваш заказ', plan: 'Тариф', period: 'Период', priceLine: 'Цена', total: 'Итого', vat: 'В том числе НДС 12%:', pay: 'Оплатить',
+    payWith: 'Способ оплаты', summary: 'Ваш заказ', plan: 'Тариф', period: 'Период', priceLine: 'Цена', total: 'Итого', pay: 'Оплатить',
     terms: 'Нажимая «Оплатить», вы принимаете', offer: 'условия оферты', m12: '12 месяцев', m1: '1 месяц',
     soonTitle: 'Онлайн-оплата скоро будет доступна', soonText: 'Мы подключаем Click, Payme и Uzum. Чтобы перейти на платный тариф сейчас, напишите нам на support@qr2.uz — подключим вручную.',
     pickMethod: 'Выберите способ оплаты',
@@ -38,7 +38,7 @@ const T = {
     perMonth: 'so‘m/oy', sum: 'so‘m', changePlan: 'Tarifni o‘zgartirish', choosePlan: 'Tarif tanlash', renew: 'Uzaytirish',
     method: 'To‘lov usuli', methodText: 'Uzcard va Humo kartalari Click, Payme yoki Uzum orqali. Avtoto‘lov yo‘q — tarif qo‘lda to‘lov bilan uzaytiriladi.', paidUntil: 'To‘langan muddat', freeNote: 'Bepul tarif to‘lov talab qilmaydi.',
     choose: 'Tarifni tanlang', monthly: 'Oylik', yearly: 'Yillik', currentShort: 'Joriy', back: 'Orqaga', continue: 'Davom etish',
-    payWith: 'To‘lov usuli', summary: 'Buyurtmangiz', plan: 'Tarif', period: 'Davr', priceLine: 'Narx', total: 'Jami', vat: 'Shu jumladan QQS 12%:', pay: 'To‘lash',
+    payWith: 'To‘lov usuli', summary: 'Buyurtmangiz', plan: 'Tarif', period: 'Davr', priceLine: 'Narx', total: 'Jami', pay: 'To‘lash',
     terms: '«To‘lash» tugmasini bosib, siz', offer: 'oferta shartlarini qabul qilasiz', m12: '12 oy', m1: '1 oy',
     soonTitle: 'Onlayn to‘lov tez orada ishga tushadi', soonText: 'Click, Payme va Uzum ulanmoqda. Pullik tarifga hozir o‘tish uchun support@qr2.uz manziliga yozing — qo‘lda ulaymiz.',
     pickMethod: 'To‘lov usulini tanlang',
@@ -175,7 +175,6 @@ export default function Billing(_props: Record<string, unknown>) {
   const selPlan = plans.find((p) => p.id === selId);
   const monthly = selPlan ? (yearly ? selPlan.priceYearMonthly : selPlan.priceMonth) : 0;
   const total = monthly * (yearly ? 12 : 1);
-  const vat = Math.round((total * 12) / 112);
   const until = data?.planUntil ?? me.user.planUntil;
   const untilStr = until ? fmtDate(until) : null;
 
@@ -351,7 +350,6 @@ export default function Billing(_props: Record<string, unknown>) {
             <div className="row between"><span className="muted">{t.priceLine}</span><span className="tnum nowrap">{fmtNum(monthly)} × {yearly ? 12 : 1}</span></div>
             <div className="hr" />
             <div className="row between"><span className="fw6">{t.total}</span><span className="t20 fw7 tnum nowrap">{fmtNum(total)} {t.sum}</span></div>
-            <p className="t12 muted">{t.vat} <span className="tnum nowrap">{fmtNum(vat)}</span> {t.sum}</p>
             {payErr && <p className="ferr" role="alert"><I n="alert" s={12} />{payErr}</p>}
             <button type="button" className="btn btn-primary btn-lg w100" onClick={() => void pay()} disabled={!canPay} title={canPay ? undefined : anyProvider ? t.pickMethod : t.soonTitle}>
               {busy && <I n="loader" className="spin" />}<span className="tnum">{`${t.pay} ${fmtNum(total)} ${t.sum}`}</span>

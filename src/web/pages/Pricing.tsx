@@ -1,4 +1,4 @@
-// Тарифы — порт prototype/Pricing.dc.html. Цены и лимиты — из GET /api/config (сумы с НДС).
+// Тарифы — порт prototype/Pricing.dc.html. Цены и лимиты — из GET /api/config (сумы).
 // Корпоративный запрос: отдельного API нет — форма собирает письмо в поддержку (mailto).
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -17,7 +17,7 @@ const T = {
     forever: 'Навсегда', perMonth: 'Оплата раз в месяц', perYear: (s: string) => `${s} сум в год`,
     ctaFree: 'Начать бесплатно', ctaPlan: (n: string) => `Выбрать «${n}»`, current: 'Ваш тариф', loading: 'Загружаем тарифы', loadErr: 'Не удалось загрузить тарифы. Обновите страницу.',
     desc: { free: 'Попробовать сокращение и QR', start: 'Для небольшого магазина или кафе', business: 'Для бизнеса с рекламой и командой', pro: 'Для агентств и разработчиков' },
-    vat: 'Цены указаны с НДС. Оплата картой через Click, Payme, Uzum или по счёту для юрлиц.', feature: 'Возможность', plan: 'Тариф', yes: 'Есть', no: 'Нет',
+    vat: 'Цены указаны в сумах. Оплата картой через Click, Payme, Uzum или по счёту для юрлиц.', feature: 'Возможность', plan: 'Тариф', yes: 'Есть', no: 'Нет',
     showCmp: 'Сравнить все возможности', hideCmp: 'Скрыть сравнение',
     corpTitle: 'Корпоративный тариф', corpText: 'Для сетей магазинов, банков, операторов и агентств с большим объёмом ссылок. Подготовим договор и условия под ваши задачи.',
     corpItems: ['Объём ссылок и доменов под вас', 'SLA и выделенный менеджер', 'Договор, счёт, акты, ЭЦП', 'SSO и журнал действий'],
@@ -34,7 +34,7 @@ const T = {
     forever: 'Doimiy', perMonth: 'Har oy to‘lov', perYear: (s: string) => `yiliga ${s} so‘m`,
     ctaFree: 'Bepul boshlash', ctaPlan: (n: string) => `«${n}»ni tanlash`, current: 'Sizning tarifingiz', loading: 'Tariflar yuklanmoqda', loadErr: 'Tariflarni yuklab bo‘lmadi. Sahifani yangilang.',
     desc: { free: 'Qisqartirish va QR’ni sinab ko‘rish', start: 'Kichik do‘kon yoki kafe uchun', business: 'Reklama va jamoali biznes uchun', pro: 'Agentliklar va dasturchilar uchun' },
-    vat: 'Narxlar QQS bilan ko‘rsatilgan. Click, Payme, Uzum orqali karta bilan yoki yuridik shaxslar uchun hisob-faktura orqali to‘lov.', feature: 'Imkoniyat', plan: 'Tarif', yes: 'Bor', no: 'Yo‘q',
+    vat: 'Narxlar so‘mda ko‘rsatilgan. Click, Payme, Uzum orqali karta bilan yoki yuridik shaxslar uchun hisob-faktura orqali to‘lov.', feature: 'Imkoniyat', plan: 'Tarif', yes: 'Bor', no: 'Yo‘q',
     showCmp: 'Barcha imkoniyatlarni solishtirish', hideCmp: 'Solishtirishni yashirish',
     corpTitle: 'Korporativ tarif', corpText: 'Havolalar hajmi katta bo‘lgan do‘konlar tarmoqlari, banklar, operatorlar va agentliklar uchun. Shartnoma va shartlarni vazifangizga moslab tayyorlaymiz.',
     corpItems: ['Sizga mos havola va domenlar hajmi', 'SLA va shaxsiy menejer', 'Shartnoma, hisob, dalolatnoma, ERI', 'SSO va harakatlar jurnali'],
