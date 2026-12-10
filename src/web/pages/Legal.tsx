@@ -14,7 +14,7 @@ const EDITION = '10.12.2026';
 
 const TERMS: Section[] = [
   { id: 'general', h: '1. Общие положения', body: [
-    'Настоящая публичная оферта (далее — «Оферта») определяет условия использования сервиса qr2.uz (далее — «Сервис»): создание коротких ссылок, QR-кодов, страниц link-in-bio и просмотр статистики переходов.',
+    'Настоящая публичная оферта (далее — «Оферта») определяет условия использования сервиса QR2.uz (далее — «Сервис»): создание коротких ссылок, QR-кодов, страниц link-in-bio и просмотр статистики переходов.',
     'Регистрируясь в Сервисе и отмечая согласие с Офертой, пользователь (далее — «Пользователь») принимает её условия в полном объёме. Если Пользователь не согласен с условиями, он не должен использовать Сервис.',
   ] },
   { id: 'account', h: '2. Регистрация и аккаунт', body: [
@@ -48,7 +48,7 @@ const TERMS: Section[] = [
 
 const PRIVACY: Section[] = [
   { id: 'scope', h: '1. О чём эта политика', body: [
-    'Политика описывает, какие данные собирает сервис qr2.uz (далее — «Сервис»), зачем и как долго их хранит. Она относится к владельцам аккаунтов и к посетителям коротких ссылок и страниц link-in-bio.',
+    'Политика описывает, какие данные собирает сервис QR2.uz (далее — «Сервис»), зачем и как долго их хранит. Она относится к владельцам аккаунтов и к посетителям коротких ссылок и страниц link-in-bio.',
     'Мы обрабатываем персональные данные в соответствии с Законом Республики Узбекистан «О персональных данных».',
   ] },
   { id: 'account-data', h: '2. Данные владельцев аккаунтов', body: [
@@ -84,11 +84,11 @@ const PRIVACY: Section[] = [
 const T = {
   ru: {
     docs: 'Документы', terms: 'Публичная оферта', privacy: 'Политика конфиденциальности', segTerms: 'Оферта', segPrivacy: 'Конфиденциальность', edition: `Редакция от ${EDITION}`, toc: 'Содержание', note: '',
-    sub: { terms: 'Условия использования сервиса коротких ссылок и QR-кодов qr2.uz.', privacy: 'Какие данные собирает qr2.uz, зачем и как долго их хранит.' },
+    sub: { terms: 'Условия использования сервиса коротких ссылок и QR-кодов QR2.uz.', privacy: 'Какие данные собирает QR2.uz, зачем и как долго их хранит.' },
   },
   uz: {
     docs: 'Hujjatlar', terms: 'Ommaviy oferta', privacy: 'Maxfiylik siyosati', segTerms: 'Oferta', segPrivacy: 'Maxfiylik', edition: `${EDITION} tahriri`, toc: 'Mundarija', note: 'Hujjatning rasmiy matni rus tilida.',
-    sub: { terms: 'qr2.uz qisqa havolalar va QR-kodlar servisidan foydalanish shartlari.', privacy: 'qr2.uz qanday ma’lumotlarni yig‘adi, nima uchun va qancha saqlaydi.' },
+    sub: { terms: 'QR2.uz qisqa havolalar va QR-kodlar servisidan foydalanish shartlari.', privacy: 'QR2.uz qanday ma’lumotlarni yig‘adi, nima uchun va qancha saqlaydi.' },
   },
 };
 
@@ -97,7 +97,7 @@ export default function Legal({ doc }: { doc: Doc }) {
   const { lang } = usePrefs();
   const sections = doc === 'terms' ? TERMS : PRIVACY;
   const title = doc === 'terms' ? t.terms : t.privacy;
-  useTitle(title + ' — qr2.uz');
+  useTitle(title + ' — QR2.uz');
   return (
     <div className="stage" style={{ background: 'var(--background)' }}>
       <PublicHeader />

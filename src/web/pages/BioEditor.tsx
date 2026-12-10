@@ -30,7 +30,7 @@ const T = {
     btnText: 'Текст кнопки', url: 'Адрес', urlHelp: 'Начните вводить — подскажем ваши короткие ссылки', urlErr: 'Адрес должен начинаться с https:// или http://', text: 'Текст', done: 'Готово',
     name: 'Имя', bio: 'Описание', pageTheme: 'Тема страницы', light: 'Светлая', dark: 'Тёмная', btnColor: 'Цвет кнопок', colorHelp: 'Ограниченный набор, чтобы текст на кнопках всегда читался', font: 'Шрифт', serif: 'С засечками',
     address: 'Адрес страницы', slugChars: 'Только латиница, цифры, «-» и «_», без пробелов', slugShort: 'Минимум 3 символа', slugLong: 'Максимум 64 символа', slugTaken: 'Адрес зарезервирован системой', slugHelp: 'Латиница, цифры, «-» и «_»',
-    seo: 'Заголовок для поиска и превью', footer: 'Подпись «Сделано в qr2.uz»', footerSub: 'Показывается внизу страницы', footerLock: 'Отключается на любом платном тарифе. На бесплатном подпись видна всегда.',
+    seo: 'Заголовок для поиска и превью', footer: 'Подпись «Сделано в QR2.uz»', footerSub: 'Показывается внизу страницы', footerLock: 'Отключается на любом платном тарифе. На бесплатном подпись видна всегда.',
     livePreview: 'Предпросмотр', madeIn: 'Сделано в', colors: ['Синий', 'Графит', 'Зелёный', 'Кирпичный', 'Фиолетовый'],
   },
   uz: {
@@ -44,7 +44,7 @@ const T = {
     btnText: 'Tugma matni', url: 'Manzil', urlHelp: 'Yozishni boshlang — qisqa havolalaringizni taklif qilamiz', urlErr: 'Manzil https:// yoki http:// bilan boshlanishi kerak', text: 'Matn', done: 'Tayyor',
     name: 'Ism', bio: 'Tavsif', pageTheme: 'Sahifa mavzusi', light: 'Yorug‘', dark: 'Qorong‘i', btnColor: 'Tugmalar rangi', colorHelp: 'Tugmadagi matn doim o‘qilishi uchun cheklangan to‘plam', font: 'Shrift', serif: 'Serifli',
     address: 'Sahifa manzili', slugChars: 'Faqat lotin harflari, raqamlar, «-» va «_», bo‘sh joysiz', slugShort: 'Kamida 3 ta belgi', slugLong: 'Ko‘pi bilan 64 ta belgi', slugTaken: 'Manzil tizim tomonidan band qilingan', slugHelp: 'Lotin harflari, raqamlar, «-» va «_»',
-    seo: 'Qidiruv va oldindan ko‘rish uchun sarlavha', footer: '«qr2.uz’da yaratildi» yozuvi', footerSub: 'Sahifa pastida ko‘rsatiladi', footerLock: 'Istalgan pullik tarifda o‘chiriladi. Bepul tarifda yozuv doim ko‘rinadi.',
+    seo: 'Qidiruv va oldindan ko‘rish uchun sarlavha', footer: '«QR2.uz’da yaratildi» yozuvi', footerSub: 'Sahifa pastida ko‘rsatiladi', footerLock: 'Istalgan pullik tarifda o‘chiriladi. Bepul tarifda yozuv doim ko‘rinadi.',
     livePreview: 'Oldindan ko‘rish', madeIn: 'Yaratildi:', colors: ['Ko‘k', 'Grafit', 'Yashil', 'G‘isht', 'Binafsha'],
   },
 };
@@ -338,7 +338,7 @@ export default function BioEditor(_props: Record<string, unknown>) {
                   return <div key={b.id} className="row g2 jc">{(nets.length ? nets : ['instagram', 'send', 'youtube']).map((n) => <I key={n} n={n} s={20} className={nets.length ? '' : 'muted'} />)}</div>;
                 })}
               </div>
-              {(paid ? draft.foot : true) && <p className="t12 muted" style={{ marginTop: 'auto' }}>{t.madeIn} qr2.uz</p>}
+              {(paid ? draft.foot : true) && <p className="t12 muted" style={{ marginTop: 'auto' }}>{t.madeIn} QR2.uz</p>}
             </div>
           </div>
         </div>

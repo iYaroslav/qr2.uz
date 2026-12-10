@@ -16,7 +16,7 @@ import { Soon, SoonBadge, firstPlanWhere, initials, planName, plural } from './a
 const T = {
   ru: {
     title: 'Настройки', profile: 'Профиль', security: 'Безопасность', team: 'Команда', api: 'API-ключи', notify: 'Уведомления', legal: 'Реквизиты',
-    since: (d: string) => `В qr2.uz с ${d}`, name: 'Имя и фамилия', phone: 'Телефон', phoneHelp: 'Номер — логин для входа. Сменить его можно через поддержку.', email: 'Email', emailHelp: 'Для чеков и важных уведомлений', company: 'Компания', companyPh: 'Название бизнеса',
+    since: (d: string) => `В QR2.uz с ${d}`, name: 'Имя и фамилия', phone: 'Телефон', phoneHelp: 'Номер — логин для входа. Сменить его можно через поддержку.', email: 'Email', emailHelp: 'Для чеков и важных уведомлений', company: 'Компания', companyPh: 'Название бизнеса',
     accounts: 'Вход через сервисы', connect: 'Подключить', notConnected: 'Не подключён', lang: 'Язык интерфейса', themeL: 'Тема', light: 'Светлая', dark: 'Тёмная', system: 'Как в системе',
     save: 'Сохранить', saved: 'Изменения сохранены',
     pwTitle: 'Пароль', pwSub: 'Для входа по номеру телефона', pwCur: 'Текущий пароль', pwNew: 'Новый пароль', pwRep: 'Повторите новый пароль', pwHelp: 'Не короче 8 символов', pwMismatch: 'Пароли не совпадают', pwBtn: 'Сменить пароль', pwDone: 'Пароль изменён', pwDoneSub: 'На других устройствах нужно войти заново',
@@ -40,7 +40,7 @@ const T = {
   },
   uz: {
     title: 'Sozlamalar', profile: 'Profil', security: 'Xavfsizlik', team: 'Jamoa', api: 'API kalitlar', notify: 'Bildirishnomalar', legal: 'Rekvizitlar',
-    since: (d: string) => `${d} dan beri qr2.uz’da`, name: 'Ism va familiya', phone: 'Telefon', phoneHelp: 'Raqam — kirish uchun login. Uni yordam xizmati orqali o‘zgartirish mumkin.', email: 'Email', emailHelp: 'Cheklar va muhim bildirishnomalar uchun', company: 'Kompaniya', companyPh: 'Biznes nomi',
+    since: (d: string) => `${d} dan beri QR2.uz’da`, name: 'Ism va familiya', phone: 'Telefon', phoneHelp: 'Raqam — kirish uchun login. Uni yordam xizmati orqali o‘zgartirish mumkin.', email: 'Email', emailHelp: 'Cheklar va muhim bildirishnomalar uchun', company: 'Kompaniya', companyPh: 'Biznes nomi',
     accounts: 'Servislar orqali kirish', connect: 'Ulash', notConnected: 'Ulanmagan', lang: 'Interfeys tili', themeL: 'Mavzu', light: 'Yorug‘', dark: 'Qorong‘i', system: 'Tizimdagidek',
     save: 'Saqlash', saved: 'O‘zgarishlar saqlandi',
     pwTitle: 'Parol', pwSub: 'Telefon raqami orqali kirish uchun', pwCur: 'Joriy parol', pwNew: 'Yangi parol', pwRep: 'Yangi parolni takrorlang', pwHelp: 'Kamida 8 ta belgi', pwMismatch: 'Parollar mos kelmadi', pwBtn: 'Parolni o‘zgartirish', pwDone: 'Parol o‘zgartirildi', pwDoneSub: 'Boshqa qurilmalarda qayta kirish kerak',

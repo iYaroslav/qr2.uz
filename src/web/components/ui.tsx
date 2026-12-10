@@ -25,8 +25,8 @@ export function Logo({ to = '/', size, className = '', style }: { to?: string | 
     </>
   );
   const st = { ...(size ? { fontSize: size } : {}), ...style };
-  if (to === null) return <span className={'logo ' + className} style={st} aria-label="qr2.uz">{inner}</span>;
-  return <Link to={to} className={'logo ' + className} style={st} aria-label="qr2.uz">{inner}</Link>;
+  if (to === null) return <span className={'logo ' + className} style={st} aria-label="QR2.uz">{inner}</span>;
+  return <Link to={to} className={'logo ' + className} style={st} aria-label="QR2.uz">{inner}</Link>;
 }
 
 /** Диалог (.overlay > .dialog). На мобильном — нижний лист (стили прототипа). */

@@ -14,9 +14,9 @@ import '../styles/pages-public.css';
 
 const T = {
   ru: {
-    docLogin: 'Вход — qr2.uz', docSignup: 'Регистрация — qr2.uz',
-    title: 'Вход в qr2.uz', subtitle: 'Введите номер телефона и пароль от кабинета.',
-    sTitle: 'Регистрация в qr2.uz', sSubtitle: 'Номер телефона будет логином. Пароль — не короче 8 символов.',
+    docLogin: 'Вход — QR2.uz', docSignup: 'Регистрация — QR2.uz',
+    title: 'Вход в QR2.uz', subtitle: 'Введите номер телефона и пароль от кабинета.',
+    sTitle: 'Регистрация в QR2.uz', sSubtitle: 'Номер телефона будет логином. Пароль — не короче 8 символов.',
     phone: 'Номер телефона', phoneHelp: 'Только номера операторов Узбекистана', phoneErr: 'Введите 9 цифр номера после +998',
     password: 'Пароль', newPassword: 'Придумайте пароль', pwHelp: 'Не короче 8 символов', pwEmpty: 'Введите пароль', show: 'Показать пароль', hide: 'Скрыть пароль',
     login: 'Войти', signup: 'Создать аккаунт', noAccount: 'Нет аккаунта?', toSignup: 'Зарегистрироваться', hasAccount: 'Уже есть аккаунт?', toLogin: 'Войти',
@@ -29,9 +29,9 @@ const T = {
     name: 'Как к вам обращаться', namePh: 'Например, Дилноза', lang: 'Язык интерфейса', skip: 'Пропустить', finish: 'Перейти в кабинет',
   },
   uz: {
-    docLogin: 'Kirish — qr2.uz', docSignup: 'Ro‘yxatdan o‘tish — qr2.uz',
-    title: 'qr2.uz’ga kirish', subtitle: 'Telefon raqamingiz va kabinet parolini kiriting.',
-    sTitle: 'qr2.uz’da ro‘yxatdan o‘tish', sSubtitle: 'Telefon raqami login bo‘ladi. Parol kamida 8 ta belgidan iborat bo‘lsin.',
+    docLogin: 'Kirish — QR2.uz', docSignup: 'Ro‘yxatdan o‘tish — QR2.uz',
+    title: 'QR2.uz’ga kirish', subtitle: 'Telefon raqamingiz va kabinet parolini kiriting.',
+    sTitle: 'QR2.uz’da ro‘yxatdan o‘tish', sSubtitle: 'Telefon raqami login bo‘ladi. Parol kamida 8 ta belgidan iborat bo‘lsin.',
     phone: 'Telefon raqami', phoneHelp: 'Faqat O‘zbekiston operatorlari raqamlari', phoneErr: '+998 dan keyin raqamning 9 ta raqamini kiriting',
     password: 'Parol', newPassword: 'Parol o‘ylab toping', pwHelp: 'Kamida 8 ta belgi', pwEmpty: 'Parolni kiriting', show: 'Parolni ko‘rsatish', hide: 'Parolni yashirish',
     login: 'Kirish', signup: 'Akkaunt yaratish', noAccount: 'Akkauntingiz yo‘qmi?', toSignup: 'Ro‘yxatdan o‘tish', hasAccount: 'Akkauntingiz bormi?', toLogin: 'Kirish',

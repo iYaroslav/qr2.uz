@@ -89,7 +89,7 @@ export default function Bio() {
   const t = useT(T);
   const { slug = '' } = useParams();
   const { data, error, loading, reload } = useApi<BioPublic>('/bio/' + encodeURIComponent(slug));
-  useTitle(data ? data.title + ' — qr2.uz' : loading ? 'qr2.uz' : (error instanceof ApiErr && error.status === 404 ? t.nfTitle : t.errTitle) + ' — qr2.uz');
+  useTitle(data ? data.title + ' — QR2.uz' : loading ? 'QR2.uz' : (error instanceof ApiErr && error.status === 404 ? t.nfTitle : t.errTitle) + ' — QR2.uz');
 
   if (loading && !data) {
     return (

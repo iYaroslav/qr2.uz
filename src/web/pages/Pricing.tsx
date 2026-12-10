@@ -11,8 +11,8 @@ import '../styles/pages-public.css';
 
 const T = {
   ru: {
-    docTitle: 'Тарифы qr2.uz — цены в сумах',
-    title: 'Тарифы qr2.uz', sub: 'Начните бесплатно и переходите на платный тариф, когда понадобятся статистика за долгий период, свой домен или команда.',
+    docTitle: 'Тарифы QR2.uz — цены в сумах',
+    title: 'Тарифы QR2.uz', sub: 'Начните бесплатно и переходите на платный тариф, когда понадобятся статистика за долгий период, свой домен или команда.',
     period: 'Период оплаты', monthly: 'Помесячно', yearly: 'За год', save: 'За год — скидка 20%', rec: 'Рекомендуем', per: 'сум/мес',
     forever: 'Навсегда', perMonth: 'Оплата раз в месяц', perYear: (s: string) => `${s} сум в год`,
     ctaFree: 'Начать бесплатно', ctaPlan: (n: string) => `Выбрать «${n}»`, current: 'Ваш тариф', loading: 'Загружаем тарифы', loadErr: 'Не удалось загрузить тарифы. Обновите страницу.',
@@ -25,11 +25,11 @@ const T = {
     volume: 'Ссылок в месяц', vols: ['До 50 000', '50 000 – 500 000', 'Больше 500 000'],
     comment: 'Комментарий', commentPh: 'Расскажите о задаче: сколько точек, какие интеграции нужны', reply: 'Ответим в течение рабочего дня.', send: 'Отправить запрос',
     sentTitle: 'Письмо подготовлено', sentText: 'Мы открыли почтовую программу с заполненным запросом — отправьте письмо, и менеджер свяжется с вами в течение рабочего дня.', again: 'Заполнить заново',
-    mailSubject: 'Корпоративный тариф qr2.uz',
+    mailSubject: 'Корпоративный тариф QR2.uz',
   },
   uz: {
-    docTitle: 'qr2.uz tariflari — narxlar so‘mda',
-    title: 'qr2.uz tariflari', sub: 'Bepul boshlang va uzoq muddatli statistika, o‘z domeningiz yoki jamoa kerak bo‘lganda pullik tarifga o‘ting.',
+    docTitle: 'QR2.uz tariflari — narxlar so‘mda',
+    title: 'QR2.uz tariflari', sub: 'Bepul boshlang va uzoq muddatli statistika, o‘z domeningiz yoki jamoa kerak bo‘lganda pullik tarifga o‘ting.',
     period: 'To‘lov davri', monthly: 'Oylik', yearly: 'Yillik', save: 'Yillik — 20% chegirma', rec: 'Tavsiya etamiz', per: 'so‘m/oy',
     forever: 'Doimiy', perMonth: 'Har oy to‘lov', perYear: (s: string) => `yiliga ${s} so‘m`,
     ctaFree: 'Bepul boshlash', ctaPlan: (n: string) => `«${n}»ni tanlash`, current: 'Sizning tarifingiz', loading: 'Tariflar yuklanmoqda', loadErr: 'Tariflarni yuklab bo‘lmadi. Sahifani yangilang.',
@@ -42,7 +42,7 @@ const T = {
     volume: 'Oyiga havolalar', vols: ['50 000 tagacha', '50 000 – 500 000', '500 000 dan ortiq'],
     comment: 'Izoh', commentPh: 'Vazifa haqida yozing: nechta filial, qanday integratsiyalar kerak', reply: 'Bir ish kuni ichida javob beramiz.', send: 'So‘rov yuborish',
     sentTitle: 'Xat tayyorlandi', sentText: 'To‘ldirilgan so‘rov bilan pochta dasturini ochdik — xatni yuboring, menejer bir ish kuni ichida siz bilan bog‘lanadi.', again: 'Qaytadan to‘ldirish',
-    mailSubject: 'qr2.uz korporativ tarifi',
+    mailSubject: 'QR2.uz korporativ tarifi',
   },
 };
 

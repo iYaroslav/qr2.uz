@@ -16,7 +16,7 @@ const T = {
   ru: {
     langCode: 'RU', langAria: 'Язык интерфейса', pw: 'Пароль', pwWrong: 'Неверный пароль. Проверьте раскладку и регистр.', pwEmpty: 'Введите пароль',
     lockTitle: 'Слишком много попыток', lockText: 'Ввод пароля заблокирован на 15 минут.', open: 'Открыть ссылку', show: 'Показать пароль', hide: 'Скрыть пароль',
-    foot: 'qr2.uz — короткие ссылки и QR-коды', abuse: 'Пожаловаться на ссылку', home: 'На главную qr2.uz', create: 'Создать свою ссылку', reportErr: 'Сообщить об ошибке',
+    foot: 'QR2.uz — короткие ссылки и QR-коды', abuse: 'Пожаловаться на ссылку', home: 'На главную QR2.uz', create: 'Создать свою ссылку', reportErr: 'Сообщить об ошибке',
     goTitle: 'Пароль верный, открываем ссылку…', goText: 'Если ничего не произошло через пару секунд, нажмите кнопку ниже.', go: 'Перейти',
     c: {
       notfound: ['404', 'Ссылка не найдена', 'Возможно, в адресе опечатка или владелец удалил ссылку.'],
@@ -29,7 +29,7 @@ const T = {
   uz: {
     langCode: 'UZ', langAria: 'Interfeys tili', pw: 'Parol', pwWrong: 'Parol noto‘g‘ri. Klaviatura tili va harflar registrini tekshiring.', pwEmpty: 'Parolni kiriting',
     lockTitle: 'Urinishlar juda ko‘p', lockText: 'Parol kiritish 15 daqiqaga bloklandi.', open: 'Havolani ochish', show: 'Parolni ko‘rsatish', hide: 'Parolni yashirish',
-    foot: 'qr2.uz — qisqa havolalar va QR-kodlar', abuse: 'Havola ustidan shikoyat', home: 'qr2.uz bosh sahifasi', create: 'O‘z havolangizni yarating', reportErr: 'Xato haqida xabar berish',
+    foot: 'QR2.uz — qisqa havolalar va QR-kodlar', abuse: 'Havola ustidan shikoyat', home: 'QR2.uz bosh sahifasi', create: 'O‘z havolangizni yarating', reportErr: 'Xato haqida xabar berish',
     goTitle: 'Parol to‘g‘ri, havola ochilmoqda…', goText: 'Bir necha soniyada hech narsa bo‘lmasa, quyidagi tugmani bosing.', go: 'O‘tish',
     c: {
       notfound: ['404', 'Havola topilmadi', 'Ehtimol, manzilda xato bor yoki egasi havolani o‘chirgan.'],
@@ -92,7 +92,7 @@ export default function Redirect({ kind, slug }: { kind: Kind; slug: string }) {
   const [goUrl, setGoUrl] = useState<string | null>(null);
   const [report, setReport] = useState(false);
   const [code, title, text] = goUrl ? ['302', t.goTitle, t.goText] : t.c[kind];
-  useTitle(title + ' — qr2.uz');
+  useTitle(title + ' — QR2.uz');
 
   const open = (url: string) => {
     setGoUrl(url);

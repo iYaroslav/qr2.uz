@@ -14,7 +14,7 @@ import '../styles/pages-public.css';
 
 const T = {
   ru: {
-    docTitle: 'qr2.uz — короткие ссылки и QR-коды со статистикой',
+    docTitle: 'QR2.uz — короткие ссылки и QR-коды со статистикой',
     start: 'Начать бесплатно', cabinet: 'Перейти в кабинет', seePricing: 'Посмотреть тарифы',
     heroChip: 'Работает в сети TAS-IX',
     h1: 'Короткие ссылки и QR-коды со статистикой для бизнеса в Узбекистане',
@@ -24,7 +24,7 @@ const T = {
     fragKpis: [{ l: 'Клики', v: '12 480', d: '18%' }, { l: 'Сканы QR', v: '3 104', d: '24%' }, { l: 'С мобильных', v: '86%', d: '2 п.п.' }],
     fragCaption: 'Так выглядит кабинет: данные условные, интерфейс настоящий.',
     tasTitle: 'Быстро и бесплатно для пользователей Узбекистана',
-    tasText: 'qr2.uz размещён в TAS-IX — узбекской сети обмена трафиком. Переход по короткой ссылке обрабатывается внутри страны, без зарубежных серверов, и не расходует платный внешний трафик посетителя.',
+    tasText: 'QR2.uz размещён в TAS-IX — узбекской сети обмена трафиком. Переход по короткой ссылке обрабатывается внутри страны, без зарубежных серверов, и не расходует платный внешний трафик посетителя.',
     tasFacts: [
       { icon: 'server', title: 'Редирект внутри страны', text: 'Сервер переадресации подключён к TAS-IX, ответ приходит без лишних маршрутов.' },
       { icon: 'network', title: 'Трафик не тарифицируется', text: 'Для абонентов узбекских операторов переход по ссылке бесплатный по трафику.' },
@@ -46,7 +46,7 @@ const T = {
     priceTitle: 'Тарифы', priceSub: 'Начните бесплатно. Цены в сумах, оплата Click, Payme, Uzum или по счёту.', priceCta: 'Сравнить тарифы', per: 'сум/мес', recLabel: 'Рекомендуем', ctaFree: 'Начать', ctaPaid: 'Выбрать', priceLoading: 'Загружаем тарифы',
     faqTitle: 'Вопросы и ответы', faqSub: 'Не нашли ответ — напишите в поддержку.',
     faq: [
-      ['Чем qr2.uz отличается от других сокращателей?', 'Сервис работает внутри TAS-IX, интерфейс и поддержка на русском и узбекском, оплата через Click, Payme, Uzum или по счёту для юрлиц.'],
+      ['Чем QR2.uz отличается от других сокращателей?', 'Сервис работает внутри TAS-IX, интерфейс и поддержка на русском и узбекском, оплата через Click, Payme, Uzum или по счёту для юрлиц.'],
       ['Можно ли сократить ссылку без регистрации?', 'Нет. Ссылки создаются только в кабинете — так у каждой ссылки есть владелец, статистика и возможность её отключить. Регистрация по номеру телефона занимает минуту.'],
       ['Куда могут вести ссылки?', 'На любой сайт. Мы проверяем адреса на фишинг и вредоносное ПО и блокируем опасные.'],
       ['Можно ли поменять адрес после печати QR?', 'Да. QR ведёт на короткую ссылку, а её назначение меняется в кабинете — тираж перепечатывать не нужно.'],
@@ -54,7 +54,7 @@ const T = {
     ] as [string, string][],
   },
   uz: {
-    docTitle: 'qr2.uz — statistikali qisqa havolalar va QR-kodlar',
+    docTitle: 'QR2.uz — statistikali qisqa havolalar va QR-kodlar',
     start: 'Bepul boshlash', cabinet: 'Kabinetga o‘tish', seePricing: 'Tariflarni ko‘rish',
     heroChip: 'TAS-IX tarmog‘ida ishlaydi',
     h1: 'O‘zbekistondagi biznes uchun statistikali qisqa havolalar va QR-kodlar',
@@ -64,7 +64,7 @@ const T = {
     fragKpis: [{ l: 'Bosishlar', v: '12 480', d: '18%' }, { l: 'QR skanerlash', v: '3 104', d: '24%' }, { l: 'Mobil qurilmalardan', v: '86%', d: '2 f.p.' }],
     fragCaption: 'Kabinet shunday ko‘rinadi: ma’lumotlar shartli, interfeys haqiqiy.',
     tasTitle: 'O‘zbekistondagi foydalanuvchilar uchun tez va bepul',
-    tasText: 'qr2.uz O‘zbekistonning trafik almashish tarmog‘i — TAS-IX ichida joylashgan. Qisqa havola bo‘yicha o‘tish mamlakat ichida, xorijiy serverlarsiz qayta ishlanadi va tashrif buyuruvchining pullik tashqi trafigini sarflamaydi.',
+    tasText: 'QR2.uz O‘zbekistonning trafik almashish tarmog‘i — TAS-IX ichida joylashgan. Qisqa havola bo‘yicha o‘tish mamlakat ichida, xorijiy serverlarsiz qayta ishlanadi va tashrif buyuruvchining pullik tashqi trafigini sarflamaydi.',
     tasFacts: [
       { icon: 'server', title: 'Yo‘naltirish mamlakat ichida', text: 'Yo‘naltirish serveri TAS-IX’ga ulangan, javob ortiqcha marshrutlarsiz keladi.' },
       { icon: 'network', title: 'Trafik hisoblanmaydi', text: 'O‘zbek operatorlari abonentlari uchun havola bo‘yicha o‘tish trafik jihatidan bepul.' },
@@ -86,7 +86,7 @@ const T = {
     priceTitle: 'Tariflar', priceSub: 'Bepul boshlang. Narxlar so‘mda, to‘lov Click, Payme, Uzum yoki hisob-faktura orqali.', priceCta: 'Tariflarni solishtirish', per: 'so‘m/oy', recLabel: 'Tavsiya etamiz', ctaFree: 'Boshlash', ctaPaid: 'Tanlash', priceLoading: 'Tariflar yuklanmoqda',
     faqTitle: 'Savol va javoblar', faqSub: 'Javob topmadingizmi — yordam xizmatiga yozing.',
     faq: [
-      ['qr2.uz boshqa qisqartirgichlardan nimasi bilan farq qiladi?', 'Servis TAS-IX ichida ishlaydi, interfeys va yordam rus va o‘zbek tillarida, to‘lov Click, Payme, Uzum yoki yuridik shaxslar uchun hisob-faktura orqali.'],
+      ['QR2.uz boshqa qisqartirgichlardan nimasi bilan farq qiladi?', 'Servis TAS-IX ichida ishlaydi, interfeys va yordam rus va o‘zbek tillarida, to‘lov Click, Payme, Uzum yoki yuridik shaxslar uchun hisob-faktura orqali.'],
       ['Ro‘yxatdan o‘tmasdan havolani qisqartirsa bo‘ladimi?', 'Yo‘q. Havolalar faqat kabinetda yaratiladi — shunda har bir havolaning egasi, statistikasi va uni o‘chirish imkoniyati bor. Telefon raqami orqali ro‘yxatdan o‘tish bir daqiqa oladi.'],
       ['Havolalar qayerga olib borishi mumkin?', 'Istalgan saytga. Biz manzillarni fishing va zararli dasturlarga tekshiramiz va xavflilarini bloklaymiz.'],
       ['QR chop etilgandan keyin manzilni o‘zgartirsa bo‘ladimi?', 'Ha. QR qisqa havolaga olib boradi, uning manzili kabinetda o‘zgartiriladi — qayta chop etish shart emas.'],

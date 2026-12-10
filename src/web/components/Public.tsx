@@ -99,7 +99,7 @@ export function PublicFooter() {
         </div>
         <div className="hr" />
         <div className="row between wrap g4">
-          <p className="t12 muted">© 2026 qr2.uz · {t.rights}</p>
+          <p className="t12 muted">© 2026 QR2.uz · {t.rights}</p>
           <div className="seg" role="group" aria-label={t.langAria}>
             <button type="button" className={lang === 'ru' ? 'is-on' : ''} onClick={() => setLang('ru')}>Русский</button>
             <button type="button" className={lang === 'uz' ? 'is-on' : ''} onClick={() => setLang('uz')}>O‘zbekcha</button>
@@ -135,13 +135,13 @@ type Reason = (typeof REASONS)[number];
 const TR = {
   ru: {
     title: 'Пожаловаться на ссылку', sub: 'Мы проверим ссылку и заблокируем её, если она нарушает правила сервиса.',
-    link: 'Короткая ссылка', linkErr: 'Вставьте короткую ссылку qr2.uz', reason: 'Причина', text: 'Подробности', optional: 'необязательно',
+    link: 'Короткая ссылка', linkErr: 'Вставьте короткую ссылку QR2.uz', reason: 'Причина', text: 'Подробности', optional: 'необязательно',
     textPh: 'Что не так с этой ссылкой', cancel: 'Отмена', send: 'Отправить жалобу', sent: 'Жалоба отправлена', sentSub: 'Спасибо — мы проверим ссылку.',
     reasons: { phishing: 'Фишинг, кража данных', malware: 'Вредоносное ПО', spam: 'Спам', illegal: 'Незаконный контент', other: 'Другое' } as Record<Reason, string>,
   },
   uz: {
     title: 'Havola ustidan shikoyat', sub: 'Havolani tekshiramiz va u servis qoidalarini buzsa, bloklaymiz.',
-    link: 'Qisqa havola', linkErr: 'qr2.uz qisqa havolasini kiriting', reason: 'Sabab', text: 'Tafsilotlar', optional: 'ixtiyoriy',
+    link: 'Qisqa havola', linkErr: 'QR2.uz qisqa havolasini kiriting', reason: 'Sabab', text: 'Tafsilotlar', optional: 'ixtiyoriy',
     textPh: 'Bu havolada nima noto‘g‘ri', cancel: 'Bekor qilish', send: 'Shikoyat yuborish', sent: 'Shikoyat yuborildi', sentSub: 'Rahmat — havolani tekshiramiz.',
     reasons: { phishing: 'Fishing, ma’lumot o‘g‘irlash', malware: 'Zararli dastur', spam: 'Spam', illegal: 'Noqonuniy kontent', other: 'Boshqa' } as Record<Reason, string>,
   },

@@ -16,7 +16,7 @@ const M: Record<string, [string, string]> = {
   url_empty: ['Вставьте адрес назначения.', 'Manzilni kiriting.'],
   url_invalid: ['Похоже, это не адрес сайта.', 'Bu sayt manziliga o‘xshamaydi.'],
   url_scheme: ['Поддерживаются только ссылки http и https.', 'Faqat http va https havolalar qo‘llab-quvvatlanadi.'],
-  url_loop: ['Нельзя сокращать ссылки на qr2.uz.', 'qr2.uz havolalarini qisqartirib bo‘lmaydi.'],
+  url_loop: ['Нельзя сокращать ссылки на QR2.uz.', 'QR2.uz havolalarini qisqartirib bo‘lmaydi.'],
   url_local: ['Локальные адреса недоступны снаружи.', 'Lokal manzillar tashqaridan ochilmaydi.'],
   url_long: ['Адрес длиннее 2048 символов.', 'Manzil 2048 belgidan uzun.'],
   slug_taken: ['Занят — выберите другой слаг', 'Band — boshqa slag tanlang'],
