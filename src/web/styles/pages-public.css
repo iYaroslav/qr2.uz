@@ -1,0 +1,46 @@
+/* Публичные страницы: лендинг, тарифы, документы, вход, заглушки редиректора, bio.
+   Основа — классы qr2.css прототипа; здесь только то, чего в прототипе нет как класса. */
+
+/* документы (оферта, политика) */
+.legal{max-width:760px}
+.legal h2{font-size:20px;line-height:28px;margin:32px 0 12px}
+.legal h2:first-child{margin-top:0}
+.legal p{margin:0 0 12px;color:var(--foreground)}
+.legal ul{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.legal li::marker{color:var(--muted-foreground)}
+.legal .muted{color:var(--muted-foreground)}
+.legal-toc{position:sticky;top:24px;display:flex;flex-direction:column;gap:2px}
+.legal-toc a{display:block;padding:6px 12px;border-radius:var(--radius);color:var(--muted-foreground);text-decoration:none;font-size:13px;line-height:20px}
+.legal-toc a:hover{background:var(--muted);color:var(--foreground)}
+.legal-grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;align-items:start}
+.qr.is-mobile .legal-grid,.qr.is-tablet .legal-grid{grid-template-columns:minmax(0,1fr)}
+.qr.is-mobile .legal-toc,.qr.is-tablet .legal-toc{display:none}
+.legal h2[id]{scroll-margin-top:24px}
+
+/* поле пароля с кнопкой «показать» */
+.ig .ig-btn{border-radius:0;height:auto;align-self:stretch;width:44px;flex-shrink:0}
+
+/* вход */
+.auth-card{width:440px;max-width:100%}
+.auth-card .card-b{padding:32px}
+.qr.is-mobile .auth-card .card-b{padding:24px 20px}
+.auth-check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:14px;line-height:20px}
+.auth-check .check{margin-top:2px}
+
+/* bio-страница */
+.bio-link{height:56px;justify-content:space-between;padding:0 16px;font-size:16px}
+.bio-link .i-chev-r{opacity:.7}
+.bio-avatar{width:80px;height:80px;border-radius:999px;object-fit:cover;flex-shrink:0;background:var(--muted)}
+
+/* сегмент из ссылок (Оферта / Политика) — те же размеры, что у .seg button */
+.seg a{height:30px;padding:0 10px;border-radius:6px;color:var(--muted-foreground);font-size:13px;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none}
+.seg a:hover{color:var(--foreground)}
+.seg a.is-on{background:var(--card);color:var(--foreground);box-shadow:var(--shadow-1)}
+.legal-seg{max-width:100%;overflow-x:auto}
+
+/* подсказки графика у краёв не вылезают за экран (иначе на 390 px появляется горизонтальный скролл) */
+.fragment .chart .hit:nth-child(-n+2) .tt{left:0;transform:translate(0,-4px)}
+.fragment .chart .hit:nth-last-child(-n+2) .tt{left:auto;right:0;transform:translate(0,-4px)}
+
+/* в .ig рамку фокуса рисует сам контейнер (:focus-within) — у поля внутри своя не нужна */
+.ig input:focus-visible{outline:none}
