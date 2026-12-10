@@ -4,7 +4,8 @@ import type { Deps } from './deps';
 import type { users } from './db/schema';
 
 export type User = typeof users.$inferSelect;
-export type AppEnv = { Bindings: Deps; Variables: { user: User | null; sessionId: string | null } };
+/** admin — запрос пришёл на хост админки; mfaAt — когда в этой сессии подтверждён код 2FA. */
+export type AppEnv = { Bindings: Deps; Variables: { user: User | null; sessionId: string | null; mfaAt: number | null; admin: boolean } };
 export type C = Context<AppEnv>;
 
 /** Ошибка API с кодом для клиента: { error: code, ...extra }. */

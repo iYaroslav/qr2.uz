@@ -32,4 +32,12 @@ export interface Deps {
   publicOrigin: string;
   /** Secure-флаг cookie (false только для локальной разработки по http). */
   secureCookies: boolean;
+  /** Хост админки (root.qr2.uz); null — админка выключена. */
+  adminHost: string | null;
+  /** Ключ шифрования секретов 2FA (32 байта base64, ADMIN_TOTP_KEY); null — настройка 2FA недоступна (503). */
+  adminTotpKey: string | null;
+  /** Платформа пометила запрос как проверенного бота (Cloudflare: cf.botManagement.verifiedBot). */
+  verifiedBot(req: Request): boolean;
+  /** Только локально: доверять заголовку x-qr2-host (wrangler dev переписывает Host). */
+  devHostHeader: boolean;
 }
