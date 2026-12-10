@@ -15,6 +15,16 @@ export function createApp() {
   const app = new Hono<AppEnv>();
   const api = new Hono<AppEnv>();
 
+  // www.qr2.uz → qr2.uz
+  app.use('*', async (c, next) => {
+    const url = new URL(c.req.url);
+    if (url.hostname.startsWith('www.')) {
+      url.hostname = url.hostname.slice(4);
+      return c.redirect(url.toString(), 301);
+    }
+    await next();
+  });
+
   // Мутирующие запросы с чужого Origin отклоняем (вдобавок к SameSite=Lax).
   api.use('*', async (c, next) => {
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {

@@ -1,0 +1,33 @@
+name = "qr2-uz"
+main = "src/server/worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+routes = [
+  { pattern = "qr2.uz", custom_domain = true },
+  { pattern = "www.qr2.uz", custom_domain = true },
+]
+
+[vars]
+SHORT_HOST = "qr2.uz"
+EXTRA_HOSTS = "www.qr2.uz,qr2-uz.workers.dev"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# Воркер первым видит все пути (короткие ссылки в корне), кроме собранных ассетов.
+run_worker_first = ["/*", "!/assets/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "qr2-uz"
+database_id = "3ff85cda-16fa-416b-a6c7-1ec2253976fe"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["17 21 * * *"]
+
+[observability]
+enabled = true

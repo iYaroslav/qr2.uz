@@ -1,0 +1,187 @@
+/* qr2.uz — design tokens, shadcn/ui (Tailwind v4) compatible globals.css
+   Light = :root, Dark = .dark. Theme follows the system until the user picks one (class on <html>).
+   Brand rule: ONE accent colour (--accent). --primary points at it.
+   NOTE: in stock shadcn, `bg-accent` is used for hover backgrounds of ghost/outline buttons and menu items.
+   Here --accent is the brand colour, so those components use `hover:bg-muted` instead (see README → shadcn). */
+
+@import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;                 /* 8 px — the only radius; rounded-full only for switch, avatar, dot, progress */
+
+  --background: #ffffff;
+  --foreground: #0a0a0b;
+  --card: #ffffff;
+  --card-foreground: #0a0a0b;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0b;
+  --surface: #fafafa;               /* app canvas behind cards */
+
+  --accent: #2357c9;                /* brand accent */
+  --accent-foreground: #ffffff;
+  --accent-soft: #eaf0fb;           /* tinted plates: selection, limit plate, recommended */
+  --accent-soft-foreground: #1d48a8;
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #5f5f68;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: #2357c9;
+
+  --success: #167a3c;
+  --warning: #a35a00;
+  --destructive: #c62828;
+  --destructive-foreground: #ffffff;
+  --info: #0e7490;
+
+  --chart-1: var(--accent);
+  --chart-2: #52525b;
+  --chart-3: #a1a1aa;
+  --chart-4: #8eaae6;
+  --chart-5: #d4d4d8;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0a0a0b;
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--accent-foreground);
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #0a0a0b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: #2357c9;
+
+  --shadow-1: 0 1px 2px rgb(10 10 11 / 0.06);
+  --shadow-2: 0 1px 2px rgb(10 10 11 / 0.06), 0 8px 24px rgb(10 10 11 / 0.10);
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Rubik", "Inter", system-ui, sans-serif;   /* headings, KPI numbers, logo */
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.dark {
+  --background: #0b0b0d;
+  --foreground: #f4f4f5;
+  --card: #131316;
+  --card-foreground: #f4f4f5;
+  --popover: #18181b;
+  --popover-foreground: #f4f4f5;
+  --surface: #0b0b0d;
+
+  --accent: #6b9bf2;
+  --accent-foreground: #0a1530;
+  --accent-soft: #16233f;
+  --accent-soft-foreground: #a9c4f7;
+
+  --secondary: #1e1e22;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1c1c20;
+  --muted-foreground: #a1a1aa;
+  --border: #27272a;
+  --input: #3a3a40;
+  --ring: #6b9bf2;
+
+  --success: #4cc77a;
+  --warning: #f0b43c;
+  --destructive: #f26d6d;
+  --destructive-foreground: #1a0505;
+  --info: #3cc4dc;
+
+  --chart-2: #d4d4d8;
+  --chart-3: #8b8b94;
+  --chart-4: #35548f;
+  --chart-5: #3f3f46;
+
+  --sidebar: #131316;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-accent: #1c1c20;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #27272a;
+  --sidebar-ring: #6b9bf2;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: var(--radius);       /* intentionally equal: one radius across the product */
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-2);
+
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+
+  /* type scale 12/14/16/20/24/32/48, line-heights on the 4 px grid */
+  --text-xs: 12px;   --text-xs--line-height: 16px;
+  --text-sm: 14px;   --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 20px;   --text-lg--line-height: 28px;
+  --text-xl: 24px;   --text-xl--line-height: 32px;
+  --text-2xl: 32px;  --text-2xl--line-height: 40px;
+  --text-3xl: 48px;  --text-3xl--line-height: 56px;
+
+  --spacing: 4px;   /* p-1 = 4 px … p-16 = 64 px */
+
+  --breakpoint-sm: 360px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1280px;
+  --breakpoint-xl: 1440px;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground font-sans; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  code, kbd, .font-mono { font-feature-settings: normal; }
+}
+
+/* icon sizes (Lucide, strokeWidth 2): size-3 = 12, size-4 = 16, size-5 = 20, size-6 = 24 */

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru" class="qr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>qr2.uz — короткие ссылки и QR-коды со статистикой</title>
+<meta name="description" content="Короткие ссылки и QR-коды со статистикой для бизнеса в Узбекистане. Регионы, устройства, сканы QR — в одном кабинете.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="qr2.uz">
+<meta property="og:title" content="qr2.uz — короткие ссылки и QR-коды со статистикой">
+<meta property="og:description" content="Для бизнеса в Узбекистане: регионы, устройства, сканы QR.">
+<meta property="og:image" content="https://qr2.uz/og-image-ru.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  // Тема, язык и ширина — до первого рендера, чтобы не мигало.
+  (function () {
+    var d = document.documentElement, t = 'system', l = '';
+    try { t = localStorage.getItem('qr2.theme') || 'system'; l = localStorage.getItem('qr2.lang') || ''; } catch (e) {}
+    var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (dark) d.classList.add('dark');
+    var w = window.innerWidth;
+    d.classList.add(w < 768 ? 'is-mobile' : w < 1280 ? 'is-tablet' : 'is-desktop');
+    if (!l) l = /^uz/i.test(navigator.language || '') ? 'uz' : 'ru';
+    d.lang = l;
+  })();
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="./main.tsx"></script>
+</body>
+</html>
