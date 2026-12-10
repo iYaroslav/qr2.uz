@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { harness, UA_IPHONE } from './harness';
-import { authIdentities, clicks, invoices, subscriptions, users } from '../src/server/db/schema';
+import { authIdentities, clicks, invoices, links, reports, subscriptions, users } from '../src/server/db/schema';
 
 describe('регистрация и вход', () => {
   it('регистрирует по телефону и паролю, ставит HttpOnly Secure SameSite=Lax cookie', async () => {
@@ -236,10 +236,12 @@ describe('редирект и статистика', () => {
     const me = await h.register();
     await h.json('POST', '/api/links', { url: 'https://phish.example', slug: 'bad-link' });
     expect((await h.json('POST', '/api/report', { slug: 'bad-link', reason: 'phishing', text: 'fake bank' })).status).toBe(201);
-    expect((await h.json('POST', '/api/admin/links/bad-link/block', { reason: 'phishing' })).status).toBe(403);
+    // на сайте API админки нет вовсе (оно на root.qr2.uz) — даже у админа
+    expect((await h.json('POST', '/api/admin/links/bad-link/block', { reason: 'phishing' })).status).toBe(404);
     await h.deps.db.update(users).set({ isAdmin: true }).where(eq(users.id, me.user.id));
-    expect((await h.json('GET', '/api/admin/reports')).body.items).toHaveLength(1);
-    expect((await h.json('POST', '/api/admin/links/bad-link/block', { reason: 'phishing' })).status).toBe(200);
+    expect((await h.json('GET', '/api/admin/reports')).status).toBe(404);
+    expect(await h.deps.db.select().from(reports)).toHaveLength(1);
+    await h.deps.db.update(links).set({ blocked: true, blockedReason: 'phishing' }).where(eq(links.slug, 'bad-link'));
     const res = await h.req('GET', '/bad-link');
     expect(res.status).toBe(451);
     expect(await res.text()).toContain('"kind":"blocked"');

@@ -30,34 +30,48 @@ export function harness() {
     fetch: ((input: RequestInfo | URL, init?: RequestInit) => fetchMock(String(input instanceof Request ? input.url : input), init)) as typeof fetch,
     publicOrigin: 'https://qr2.uz',
     secureCookies: true,
+    adminHost: 'root.qr2.uz',
+    adminTotpKey: 'dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LTMyYnk',
+    verifiedBot: () => false,
+    devHostHeader: false,
   };
-  // браузерная «банка» cookie: qr2_sid, qr2_oauth, qr2_pending (путь не различаем)
+  // браузерная «банка» cookie: qr2_sid, qr2_oauth, qr2_pending (путь не различаем); у админки — своя
   const jar = new Map<string, string>();
-  const cookieHeader = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+  const adminJar = new Map<string, string>();
 
-  async function req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
-    const h: Record<string, string> = { ...headers };
-    if (jar.size && !('cookie' in h)) h.cookie = cookieHeader();
+  async function send(base: string, j: Map<string, string>, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+    const h: Record<string, string> = { 'user-agent': UA_IPHONE, ...headers };
+    if (j.size && !('cookie' in h)) h.cookie = [...j].map(([k, v]) => `${k}=${v}`).join('; ');
     if (body !== undefined) h['content-type'] = 'application/json';
-    const res = await app.fetch(new Request('https://qr2.uz' + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), deps);
+    const res = await app.fetch(new Request(base + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), deps);
     for (const set of res.headers.getSetCookie()) {
       const m = /^([^=]+)=([^;]*)/.exec(set);
       if (!m) continue;
       const [, name, value] = m as unknown as [string, string, string];
-      if (!value || /max-age=0/i.test(set)) jar.delete(name);
-      else jar.set(name, value);
+      if (!value || /max-age=0/i.test(set)) j.delete(name);
+      else j.set(name, value);
     }
     return res;
   }
+  const req = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => send('https://qr2.uz', jar, method, path, body, headers);
+  /** Запрос на хост админки root.qr2.uz — со своей банкой cookie. */
+  const adminReq = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => send('https://root.qr2.uz', adminJar, method, path, body, headers);
 
-  async function json<T = any>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<{ status: number; body: T }> {
-    const res = await req(method, path, body, headers);
+  async function asJson<T>(res: Response): Promise<{ status: number; body: T }> {
     const text = await res.text();
-    return { status: res.status, body: text ? JSON.parse(text) : null };
+    let b: unknown = null;
+    if (text) { try { b = JSON.parse(text); } catch { b = text; } }
+    return { status: res.status, body: b as T };
+  }
+  async function json<T = any>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<{ status: number; body: T }> {
+    return asJson<T>(await req(method, path, body, headers));
+  }
+  async function admin<T = any>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<{ status: number; body: T }> {
+    return asJson<T>(await adminReq(method, path, body, headers));
   }
 
   return {
-    deps, req, json, mails, jar,
+    deps, req, json, mails, jar, adminReq, admin, adminJar,
     setGeo: (g: Geo) => { geo = g; },
     setFetch: (f: typeof fetchMock) => { fetchMock = f; },
     logout: () => { jar.clear(); },
