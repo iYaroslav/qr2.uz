@@ -4,7 +4,7 @@
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import type * as schema from './db/schema';
 import type { PaymentProvider } from './payments';
-import type { AuthProviders } from './auth-providers';
+import type { AuthProviders, MailSender } from './auth-providers';
 
 export type DB = DrizzleD1Database<typeof schema>;
 
@@ -24,6 +24,12 @@ export interface Deps {
   defer(p: Promise<unknown>): void;
   payments: Partial<Record<'click' | 'payme' | 'uzum', PaymentProvider>>;
   authProviders: AuthProviders;
+  /** Отправка писем (ссылка входа). null — вход по почте выключен. */
+  mail: MailSender | null;
+  /** Исходящие HTTP-запросы (Google OAuth, Resend). В тестах — мок. */
+  fetch: typeof fetch;
+  /** Публичный адрес сайта без «/» в конце (https://qr2.uz): redirect_uri, ссылки в письмах. */
+  publicOrigin: string;
   /** Secure-флаг cookie (false только для локальной разработки по http). */
   secureCookies: boolean;
 }

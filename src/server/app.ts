@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import { ApiError, type AppEnv } from './http';
 import { sessionMiddleware } from './lib/session';
 import account from './routes/account';
+import authRoutes from './routes/auth';
 import linksRoutes from './routes/links';
 import stats from './routes/stats';
 import redirect, { handleRedirect, isSlugPath } from './routes/redirect';
@@ -39,13 +40,14 @@ export function createApp() {
 
   api.get('/config', (c) =>
     c.json({
-      auth: { phonePassword: true, sms: !!c.env.authProviders.sms, telegram: !!c.env.authProviders.telegram, google: !!c.env.authProviders.google },
+      auth: { phonePassword: true, sms: !!c.env.authProviders.sms, telegram: !!c.env.authProviders.telegram, google: !!c.env.authProviders.google, email: !!c.env.mail },
       payments: { click: !!c.env.payments.click, payme: !!c.env.payments.payme, uzum: !!c.env.payments.uzum },
       plans: Object.values(PLANS).map((p) => ({ id: p.id, priceMonth: p.priceMonth, priceYearMonthly: p.priceYearMonthly, limits: limitsForJson(p.limits) })),
       shortHost: c.env.selfHosts[0],
     }),
   );
   api.route('/', account);
+  api.route('/', authRoutes);
   api.route('/', linksRoutes);
   api.route('/', stats);
   api.route('/', redirect);

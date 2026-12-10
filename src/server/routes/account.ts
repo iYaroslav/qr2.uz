@@ -4,12 +4,11 @@ import { links, sessions, users, invoices, subscriptions, clicks, bioPages, auth
 import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '../http';
 import { hashPassword, newId, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
+import { CONSENT_VERSION } from '../lib/identity';
 import { rateLimit } from '../lib/ratelimit';
 import { monthStart, nowSec } from '../lib/time';
 import { PLANS, isPlanId, limitsForJson, type PlanId } from '../../shared/plans';
 import type { DB } from '../deps';
-
-export const CONSENT_VERSION = '2026-12-10';
 
 export function normalizePhone(raw: string): string | null {
   const d = raw.replace(/\D/g, '');

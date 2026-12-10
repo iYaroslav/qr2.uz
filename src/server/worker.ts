@@ -4,8 +4,8 @@ import { lt } from 'drizzle-orm';
 import * as schema from './db/schema';
 import { createApp } from './app';
 import type { Deps } from './deps';
-import { NO_AUTH_PROVIDERS } from './auth-providers';
-import { clicks, rateLimits, sessions } from './db/schema';
+import { logMailSender, resendMailSender, type AuthProviders, type MailSender } from './auth-providers';
+import { clicks, emailTokens, rateLimits, sessions } from './db/schema';
 import { nowSec } from './lib/time';
 
 interface Env {
@@ -14,12 +14,37 @@ interface Env {
   HASH_SECRET: string;
   SHORT_HOST: string;
   EXTRA_HOSTS?: string;
+  /** Публичный адрес сайта; по умолчанию https://SHORT_HOST. Локально: http://localhost:5194 (через --var). */
+  PUBLIC_ORIGIN?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_BOT_NAME?: string;
+  RESEND_API_KEY?: string;
+  /** Только для локальной разработки: письма не отправляются, ссылка входа пишется в лог. */
+  DEV_MAIL_LOG?: string;
+}
+
+const fetchFn: typeof fetch = (input, init) => fetch(input, init);
+
+function authProviders(env: Env): AuthProviders {
+  return {
+    sms: null,
+    google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : null,
+    telegram: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_NAME ? { botToken: env.TELEGRAM_BOT_TOKEN, botName: env.TELEGRAM_BOT_NAME } : null,
+  };
+}
+
+function mailSender(env: Env): MailSender | null {
+  if (env.RESEND_API_KEY) return resendMailSender(env.RESEND_API_KEY, fetchFn);
+  return env.DEV_MAIL_LOG === '1' ? logMailSender() : null;
 }
 
 const app = createApp();
 
 function deps(env: Env, ctx: ExecutionContext): Deps {
   if (!env.HASH_SECRET) throw new Error('HASH_SECRET is not set (wrangler secret put HASH_SECRET)');
+  const publicOrigin = (env.PUBLIC_ORIGIN || `https://${env.SHORT_HOST}`).replace(/\/+$/, '');
   return {
     db: drizzle(env.DB, { schema }),
     hashSecret: env.HASH_SECRET,
@@ -32,8 +57,11 @@ function deps(env: Env, ctx: ExecutionContext): Deps {
     clientIp: (req) => req.headers.get('cf-connecting-ip') || '',
     defer: (p) => ctx.waitUntil(p),
     payments: {},
-    authProviders: NO_AUTH_PROVIDERS,
-    secureCookies: true,
+    authProviders: authProviders(env),
+    mail: mailSender(env),
+    fetch: fetchFn,
+    publicOrigin,
+    secureCookies: publicOrigin.startsWith('https:'),
   };
 }
 
@@ -41,11 +69,12 @@ export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
     return app.fetch(req, deps(env, ctx), ctx);
   },
-  // Раз в сутки: чистка просроченных сессий и окон rate limit.
+  // Раз в сутки: чистка просроченных сессий, ссылок входа и окон rate limit.
   async scheduled(_ev: ScheduledController, env: Env) {
     const db = drizzle(env.DB, { schema });
     const now = nowSec();
     await db.delete(sessions).where(lt(sessions.expiresAt, now));
+    await db.delete(emailTokens).where(lt(emailTokens.expiresAt, now - 86400));
     await db.delete(rateLimits).where(lt(rateLimits.window, now - 86400));
     // максимальная глубина истории — 2 года (тариф «Про»)
     await db.delete(clicks).where(lt(clicks.ts, now - 731 * 86400));
