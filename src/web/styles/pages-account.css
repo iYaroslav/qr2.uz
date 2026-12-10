@@ -1,0 +1,59 @@
+/* Экраны кабинета: Страницы (bio), Домены, Тарифы и оплата, История платежей, Настройки.
+   Только то, чего нет в qr2.css прототипа; всё на токенах, обе темы. */
+
+/* общее */
+.acc-wrap { white-space: normal; }
+.acc-break { overflow-wrap: anywhere; min-width: 0; }
+.fg { color: var(--foreground); }
+.acc-off { cursor: not-allowed; opacity: .72; }
+.acc-off:hover { border-color: var(--border); }
+
+/* Тарифы и оплата */
+.radio-card.acc-plan { flex-direction: column; align-items: stretch; gap: 12px; padding: 20px; }
+.acc-sticky { position: sticky; top: 80px; }
+.qr.is-mobile .acc-sticky { position: static; }
+.acc-result { padding: 40px 32px; align-items: center; text-align: center; }
+.qr.is-mobile .acc-result { padding: 32px 16px; }
+.stub-ico.ok { color: var(--success); }
+.stub-ico.err { color: var(--destructive); }
+
+/* История платежей */
+.acc-filters { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.acc-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.empty .ico.err { color: var(--destructive); }
+
+/* Настройки */
+.acc-sess { padding: 12px 20px; border-bottom: 1px solid var(--border); }
+.acc-sess:last-child { border-bottom: 0; }
+.qr.is-mobile .acc-sess { padding: 12px 16px; }
+.acc-danger { border-color: color-mix(in srgb, var(--destructive) 40%, var(--border)); }
+.acc-eye { height: 38px; width: 40px; border-radius: 0; flex-shrink: 0; }
+.acc-half { max-width: calc(50% - 8px); }
+.qr.is-mobile .acc-half { max-width: none; }
+.acc-wrap-h { flex-wrap: wrap; }
+
+/* Домены */
+.acc-pw { padding: 32px; }
+.acc-pw-side { padding: 32px; background: var(--surface); border-left: 1px solid var(--border); }
+.qr.is-mobile .acc-pw { padding: 20px 16px; }
+
+/* Редактор bio */
+.acc-blocks { list-style: none; margin: 0; padding: 0; }
+.acc-block { padding: 8px 8px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.acc-block.is-hidden > .row { opacity: .55; }
+.acc-block.is-over { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.acc-block.is-drag { opacity: .5; }
+.acc-block-l { border: 0; background: none; padding: 4px 0; margin: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; align-items: flex-start; }
+.acc-block-l:disabled { cursor: default; }
+.acc-block-l > span { max-width: 100%; }
+.acc-block-ed { padding: 12px 4px 4px 0; margin-top: 8px; border-top: 1px solid var(--border); }
+.acc-noblocks { padding: 32px 16px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.acc-pv-col { align-items: center; position: sticky; top: 80px; min-width: 0; }
+.qr.is-mobile .acc-pv-col { position: static; }
+.acc-pv { background: var(--surface); color: var(--foreground); padding: 32px 16px 20px; min-height: 600px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.acc-pv-btn { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border-radius: var(--radius); font-weight: 500; text-align: center; border: 1px solid var(--border); background: var(--card); color: var(--foreground); overflow-wrap: anywhere; }
+/* на телефоне кнопки блока плотнее: 4 иконки + текст в 358 px */
+.qr.is-mobile .acc-block { padding: 4px 4px 4px 8px; }
+.qr.is-mobile .acc-block > .row { gap: 4px; }
+.qr.is-mobile .acc-block .btn-icon.btn-sm { width: 36px; min-width: 36px; }
+.input.acc-ro { background: var(--muted); color: var(--muted-foreground); cursor: default; }
