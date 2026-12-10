@@ -29,7 +29,9 @@ const LINKS = [
 ];
 const ids = [];
 let sql = '';
-LINKS.forEach(([slug, url, title, tags], i) => {
+const suffix = process.argv[4] || (phone === '998901112233' ? '' : '-' + phone.slice(-4));
+LINKS.forEach(([slug0, url, title, tags], i) => {
+  const slug = slug0 + suffix;
   const id = 'seed' + i + phone.slice(-4);
   ids.push(id);
   const qr = i < 2 ? `'{"style":"brand","eyes":"rounded","fg":"#0a0a0b","bg":"#ffffff","name":"${title}"}'` : 'NULL';

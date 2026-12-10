@@ -17,7 +17,7 @@ export function cfEnv() {
 }
 
 export function wrangler(args, opts = {}) {
-  const r = spawnSync('npx', ['wrangler', ...args], { stdio: opts.capture ? ['inherit', 'pipe', 'inherit'] : 'inherit', shell: true, env: { ...process.env, ...cfEnv(), WRANGLER_SEND_METRICS: 'false' }, input: opts.input, encoding: 'utf8' });
+  const r = spawnSync('npx', ['wrangler', ...args], { stdio: [opts.input !== undefined ? 'pipe' : 'inherit', opts.capture ? 'pipe' : 'inherit', 'inherit'], shell: true, env: { ...process.env, ...cfEnv(), WRANGLER_SEND_METRICS: 'false' }, input: opts.input, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`wrangler ${args.join(' ')} failed with code ${r.status}`);
   return r.stdout;
 }
