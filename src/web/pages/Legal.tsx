@@ -7,10 +7,10 @@ import { PublicFooter, PublicHeader, useTitle } from '../components/Public';
 import '../styles/pages-public.css';
 
 type Doc = 'terms' | 'privacy';
-type Block = string | string[];
+type Block = string | string[] | { table: string[][] };
 interface Section { id: string; h: string; body: Block[] }
 
-const EDITION = '10.12.2026';
+const EDITION = '11.12.2026';
 
 const TERMS: Section[] = [
   { id: 'general', h: '1. Общие положения', body: [
@@ -62,7 +62,18 @@ const PRIVACY: Section[] = [
     'Переходы ботов и предпросмотры в мессенджерах не учитываются. Сторонних счётчиков и рекламных трекеров на страницах переадресации нет.',
   ] },
   { id: 'cookies', h: '4. Cookie', body: [
-    'Мы используем одну cookie — идентификатор сеанса входа в кабинет. Она нужна, чтобы вы оставались в аккаунте, и не используется для рекламы. Настройки языка и темы хранятся в вашем браузере (localStorage).',
+    'Мы используем только необходимые cookie — без них не работает вход в кабинет. Cookie для аналитики и рекламы не используются.',
+    { table: [
+      ['Имя', 'Назначение', 'Срок жизни', 'Чья cookie'],
+      ['qr2_sid', 'Сессионная cookie входа: чтобы вы оставались в аккаунте', '30 суток, продлевается при активности; удаляется при выходе', 'Наша (HttpOnly, Secure, SameSite=Lax)'],
+      ['qr2_oauth, qr2_pending', 'Временные cookie входа через Google и Telegram: проверка state/PKCE и ожидание согласия с офертой', '10 и 15 минут; удаляются после входа', 'Наши (HttpOnly, Secure, SameSite=Lax)'],
+      ['__cf_bm и другие служебные', 'Защита от ботов и атак. Cloudflare может ставить такие cookie, если включена защита; сейчас на qr2.uz мы их не наблюдаем', '__cf_bm — до 30 минут', 'Cloudflare'],
+      ['cookie oauth.telegram.org', 'Ставятся на домене Telegram только после нажатия «Войти через Telegram», по правилам Telegram; до этого страницы Telegram не загружаются', 'Определяет Telegram', 'Telegram'],
+    ] },
+    'В localStorage браузера хранятся только язык и тема интерфейса — без персональных данных.',
+    'Cookie можно удалить или заблокировать в настройках браузера, но без сессионной cookie вход в кабинет не работает.',
+    'Если появятся необязательные cookie, мы заранее предупредим и спросим ваше согласие.',
+    'Раздел обновлён 11 декабря 2026 года.',
   ] },
   { id: 'purpose', h: '5. Зачем мы используем данные', body: [
     ['чтобы вы могли войти в кабинет и управлять ссылками;', 'чтобы показывать вам статистику переходов по вашим ссылкам;', 'чтобы принимать оплату и выставлять счета;', 'чтобы находить и блокировать фишинговые и вредоносные ссылки;', 'чтобы отвечать на обращения в поддержку.'],
@@ -91,6 +102,16 @@ const T = {
     sub: { terms: 'QR2.uz qisqa havolalar va QR-kodlar servisidan foydalanish shartlari.', privacy: 'QR2.uz qanday ma’lumotlarni yig‘adi, nima uchun va qancha saqlaydi.' },
   },
 };
+
+function CookieTable({ rows }: { rows: string[][] }) {
+  const [head, ...body] = rows;
+  return (
+    <table className="legal-table">
+      <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{body.map((r) => <tr key={r[0]}>{r.map((c, j) => <td key={j} data-label={head[j]}>{c}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}
 
 export default function Legal({ doc }: { doc: Doc }) {
   const t = useT(T);
@@ -127,7 +148,7 @@ export default function Legal({ doc }: { doc: Doc }) {
               {sections.map((s) => (
                 <div key={s.id}>
                   <h2 id={s.id}>{s.h}</h2>
-                  {s.body.map((b, i) => (typeof b === 'string' ? <p key={i}>{b}</p> : <ul key={i}>{b.map((li) => <li key={li}>{li}</li>)}</ul>))}
+                  {s.body.map((b, i) => (typeof b === 'string' ? <p key={i}>{b}</p> : !Array.isArray(b) ? <CookieTable key={i} rows={b.table} /> : <ul key={i}>{b.map((li) => <li key={li}>{li}</li>)}</ul>))}
                 </div>
               ))}
             </article>
