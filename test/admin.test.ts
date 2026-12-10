@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { harness } from './harness';
-import { adminAudit, adminBackupCodes, adminTotp, sessions, userEvents, userSegments, users } from '../src/server/db/schema';
+import { adminAudit, adminBackupCodes, adminTotp, invoices, reports, sessions, userEvents, userSegments, users } from '../src/server/db/schema';
+import { dailyCleanup } from '../src/server/lib/cleanup';
 import { base32Decode, base32Encode, hotp, totp, verifyTotp } from '../src/server/lib/totp';
 import { open, seal } from '../src/server/lib/secretbox';
 import { flagsOf, segmentOf } from '../src/server/lib/segments';
@@ -461,5 +462,57 @@ describe('сегменты активности', () => {
     expect((await h.deps.db.select().from(userSegments).get())?.segment).toBe('churned');
     const sum = await h.admin('GET', '/api/admin/summary');
     expect(sum.body.segments.find((s: { segment: string }) => s.segment === 'churned').n).toBe(1);
+  });
+});
+
+describe('сроки хранения и удаление аккаунта', () => {
+  const D = 86400;
+
+  it('удаление аккаунта стирает все события пользователя — и при сохранении счетов (обезличивание), и без них; жалобы остаются', async () => {
+    const h = harness();
+    const a = await h.register();
+    await h.json('POST', '/api/links', { url: 'https://example.uz', slug: 'gone-link' });
+    await h.json('POST', '/api/report', { slug: 'gone-link', reason: 'spam' });
+    await h.settle();
+    expect((await h.deps.db.select().from(userEvents).where(eq(userEvents.userId, a.user.id))).length).toBeGreaterThan(0);
+    expect((await h.json('DELETE', '/api/me', { password: PASS })).status).toBe(200);
+    await h.settle();
+    expect(await h.deps.db.select().from(userEvents).where(eq(userEvents.userId, a.user.id))).toHaveLength(0);
+    expect(await h.deps.db.select().from(reports)).toHaveLength(1);
+
+    // со счётом: строка users остаётся псевдонимизированной, события всё равно стёрты
+    h.logout();
+    const b = await h.register('+998 91 222-33-44', 'other-pass-1');
+    await h.deps.db.insert(invoices).values({ id: 'inv1', number: 'QR2-T-1', userId: b.user.id, plan: 'start', period: 'month', amount: 4_900_000, status: 'paid', provider: 'click', createdAt: nowSec(), paidAt: nowSec() });
+    await h.json('POST', '/api/links', { url: 'https://example.uz/b', slug: 'b-link' });
+    await h.settle();
+    await h.deps.db.insert(userSegments).values({ userId: b.user.id, segment: 'hot', computedAt: nowSec() });
+    expect((await h.json('DELETE', '/api/me', { password: 'other-pass-1' })).status).toBe(200);
+    await h.settle();
+    expect(await h.deps.db.select().from(users).where(eq(users.id, b.user.id))).toHaveLength(1);
+    expect(await h.deps.db.select().from(userEvents).where(eq(userEvents.userId, b.user.id))).toHaveLength(0);
+    expect(await h.deps.db.select().from(userSegments).where(eq(userSegments.userId, b.user.id))).toHaveLength(0);
+  });
+
+  it('cron: журнал админа хранится 3 года, события пользователей — 180 дней', async () => {
+    const h = harness();
+    const me = await h.register();
+    const now = nowSec();
+    await h.deps.db.insert(adminAudit).values([
+      { adminId: 'a', ts: now - (3 * 365 + 2) * D, action: 'user.plan' },
+      { adminId: 'a', ts: now - (3 * 365 - 5) * D, action: 'user.block' },
+      { adminId: 'a', ts: now - D, action: 'user.unblock' },
+    ]);
+    await h.deps.db.insert(userEvents).values([
+      { userId: me.user.id, ts: now - 181 * D, type: 'login' },
+      { userId: me.user.id, ts: now - 179 * D, type: 'login' },
+    ]);
+    await h.settle();
+    const r = await dailyCleanup(h.deps.db, now);
+    expect(r.segments).toBe(1);
+    expect((await h.deps.db.select().from(adminAudit)).map((x) => x.action).sort()).toEqual(['user.block', 'user.unblock']);
+    const ev = await h.deps.db.select().from(userEvents).where(eq(userEvents.userId, me.user.id));
+    expect(ev.every((e) => e.ts >= now - 180 * D)).toBe(true);
+    expect(ev.some((e) => e.ts === now - 179 * D)).toBe(true);
   });
 });

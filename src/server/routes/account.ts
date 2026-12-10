@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { and, count, eq, gte, ne, sql } from 'drizzle-orm';
-import { links, sessions, users, invoices, subscriptions, clicks, bioPages, authIdentities, emailTokens } from '../db/schema';
+import { links, sessions, users, invoices, subscriptions, clicks, bioPages, authIdentities, emailTokens, userEvents, userSegments, adminTotp, adminBackupCodes } from '../db/schema';
 import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '../http';
 import { hashPassword, newId, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
@@ -158,7 +158,7 @@ account.post('/me/sessions/revoke-others', async (c) => {
 /**
  * Удаление аккаунта. Пароль — если он задан. Ссылки, клики, bio-страницы, сессии и способы входа стираются сразу.
  * Счета и подписки — бухгалтерские документы, их хранят 5 лет (ЗРУ-404 ст. 29): если они есть, строка users
- * остаётся обезличенной (без телефона, почты, имени, пароля и способов входа — войти в неё нельзя), иначе удаляется.
+ * остаётся псевдонимизированной (без телефона, почты, имени, пароля и способов входа — войти в неё нельзя), иначе удаляется.
  */
 account.delete('/me', async (c) => {
   const u = requireUser(c);
@@ -173,6 +173,12 @@ account.delete('/me', async (c) => {
   await db.delete(sessions).where(eq(sessions.userId, u.id));
   await db.delete(authIdentities).where(eq(authIdentities.userId, u.id));
   await db.delete(emailTokens).where(eq(emailTokens.userId, u.id));
+  // журнал действий пользователя стирается целиком: с жалобами он не связан (жалобы ссылаются на ссылки, не на события);
+  // явно, а не каскадом — при сохранении счетов строка users остаётся (псевдонимизированной)
+  await db.delete(userEvents).where(eq(userEvents.userId, u.id));
+  await db.delete(userSegments).where(eq(userSegments.userId, u.id));
+  await db.delete(adminBackupCodes).where(eq(adminBackupCodes.userId, u.id));
+  await db.delete(adminTotp).where(eq(adminTotp.userId, u.id));
   const hasInvoices = await db.select({ id: invoices.id }).from(invoices).where(eq(invoices.userId, u.id)).limit(1).get();
   const hasSubs = await db.select({ id: subscriptions.id }).from(subscriptions).where(eq(subscriptions.userId, u.id)).limit(1).get();
   if (hasInvoices || hasSubs) {

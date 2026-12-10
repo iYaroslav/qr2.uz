@@ -1,13 +1,10 @@
 // Точка входа Cloudflare Worker: собирает Deps из биндингов. Вся CF-специфика — только здесь.
 import { drizzle } from 'drizzle-orm/d1';
-import { lt } from 'drizzle-orm';
 import * as schema from './db/schema';
 import { createApp } from './app';
 import type { Deps } from './deps';
 import { logMailSender, resendMailSender, type AuthProviders, type MailSender } from './auth-providers';
-import { clicks, emailTokens, rateLimits, sessions, userEvents } from './db/schema';
-import { EVENTS_KEEP_DAYS } from './lib/events';
-import { recomputeSegments } from './lib/segments';
+import { dailyCleanup } from './lib/cleanup';
 import { nowSec } from './lib/time';
 
 interface Env {
@@ -89,16 +86,10 @@ export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
     return app.fetch(req, deps(env, ctx), ctx);
   },
-  // Раз в сутки: чистка просроченных сессий, ссылок входа, окон rate limit, старых событий; пересчёт сегментов.
+  // Раз в сутки: сроки хранения (сессии, ссылки входа, rate limit, клики 2 года, события 180 дней,
+  // журнал админа 3 года) и пересчёт сегментов — src/server/lib/cleanup.ts.
   async scheduled(_ev: ScheduledController, env: Env) {
-    const db = drizzle(env.DB, { schema });
-    const now = nowSec();
-    await db.delete(sessions).where(lt(sessions.expiresAt, now));
-    await db.delete(emailTokens).where(lt(emailTokens.expiresAt, now - 86400));
-    await db.delete(rateLimits).where(lt(rateLimits.window, now - 86400));
-    // максимальная глубина истории — 2 года (тариф «Про»)
-    await db.delete(clicks).where(lt(clicks.ts, now - 731 * 86400));
-    await db.delete(userEvents).where(lt(userEvents.ts, now - EVENTS_KEEP_DAYS * 86400));
-    console.log('segments recomputed', await recomputeSegments(db, now));
+    const r = await dailyCleanup(drizzle(env.DB, { schema }), nowSec());
+    console.log('daily cleanup done, segments', r.segments);
   },
 } satisfies ExportedHandler<Env>;

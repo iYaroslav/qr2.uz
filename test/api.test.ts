@@ -263,7 +263,7 @@ describe('аккаунт и оплата', () => {
     expect((await h.req('GET', '/to-delete')).status).toBe(404);
   });
 
-  it('удаление аккаунта со счетами: счета и подписки остаются 5 лет, пользователь обезличен', async () => {
+  it('удаление аккаунта со счетами: счета и подписки остаются 5 лет, пользователь псевдонимизирован', async () => {
     const h = harness();
     const me = await h.register();
     const uid = me.user.id as string;
@@ -284,7 +284,7 @@ describe('аккаунт и оплата', () => {
     expect(await h.deps.db.select().from(authIdentities).where(eq(authIdentities.userId, uid))).toHaveLength(0);
     expect((await h.req('GET', '/paid-del')).status).toBe(404);
     expect((await h.json('GET', '/api/me')).status).toBe(401);
-    // войти в обезличенный аккаунт нельзя, номер свободен для новой регистрации
+    // войти в псевдонимизированный аккаунт нельзя, номер свободен для новой регистрации
     expect((await h.json('POST', '/api/auth/login', { phone: '+998901234567', password: 'secret-pass-1' })).status).toBe(401);
     const again = await h.register();
     expect(again.user.id).not.toBe(uid);
