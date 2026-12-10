@@ -1,0 +1,58 @@
+/* Экраны ссылок, статистики и QR (Links, LinkEdit, LinkStats, QrCodes). Классы прототипа — в qr2.css, здесь — только недостающее. */
+
+/* ── список ссылок ── */
+.lk-filters { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.lk-search { min-width: 220px; max-width: 360px; }
+.lk-sel { width: auto; }
+.lk-bulk { padding: 8px 16px; background: var(--accent-soft); color: var(--accent-soft-foreground); border-bottom: 1px solid var(--border); }
+.lk-dim { opacity: .55; transition: opacity .12s; }
+.lk-tagbtn { border: 0; cursor: pointer; font: inherit; font-size: 12px; }
+.lk-tagbtn:hover { color: var(--foreground); }
+.lk-linkbtn { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: var(--accent); }
+.lk-drop { align-items: center; width: 100%; padding: 32px 16px; border: 1px dashed var(--input); border-radius: var(--radius); background: var(--surface); cursor: pointer; color: inherit; font: inherit; }
+.lk-drop.is-over, .lk-drop:hover { border-color: var(--accent); }
+.lk-tbl td { overflow: hidden; }
+.qr.is-mobile .lk-search { min-width: 0; max-width: none; flex-basis: 100%; }
+.qr.is-mobile .lk-filters .lk-sel { flex: 1 1 0; min-width: 0; }
+.qr.is-mobile .lk-filters > .mla { margin-left: 0; flex: 1 1 0; min-width: 0; }
+.qr.is-mobile .lk-filters > .mla .lk-sel { width: 100%; }
+.qr.is-mobile .lk-bulk .vr { display: none; }
+
+/* ── создание / редактирование ── */
+.le-bar { position: sticky; bottom: 0; z-index: 5; box-shadow: var(--shadow-2); }
+.qr.is-mobile .le-bar { bottom: calc(72px + env(safe-area-inset-bottom)); }
+.le-aside { position: sticky; top: 80px; }
+.le-tags { height: auto; min-height: 40px; flex-wrap: wrap; gap: 4px; padding: 6px 8px; cursor: text; }
+.le-tags input { border: 0; outline: none; background: transparent; flex: 1; min-width: 120px; font: inherit; color: var(--foreground); height: 26px; }
+.le-tags .tag { gap: 4px; }
+.le-tags .tag button { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; display: inline-flex; }
+.le-tags.is-disabled { opacity: .6; cursor: not-allowed; }
+.le-sw-off { opacity: .45; cursor: not-allowed; }
+input[type="date"].input, input[type="time"].input { color-scheme: light; }
+.dark input[type="date"].input, .dark input[type="time"].input { color-scheme: dark; }
+.qr.is-mobile .le-bar .m-full > * { flex: 1 1 0; }
+
+/* ── статистика ── */
+.ls-period { position: relative; }
+.ls-custom { position: absolute; top: 56px; left: 12px; width: 320px; max-width: calc(100vw - 32px); z-index: 30; }
+.ls-lock { right: auto !important; }
+.ls-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 2px; height: 48px; }
+.ls-hours > span { display: block; background: color-mix(in srgb, var(--accent) 30%, var(--card)); border-radius: 2px 2px 0 0; min-height: 2px; }
+.ls-hours > span.is-peak { background: var(--chart-1); }
+.ls-abroad { border: 0; background: none; padding: 4px 0; cursor: pointer; color: inherit; font: inherit; min-height: 44px; }
+.ls-refs td:first-child { max-width: 160px; }
+.qr.is-mobile .ls-custom { left: 0; right: 0; width: auto; }
+
+/* ── QR-коды ── */
+.qc-thumb { margin: 12px 12px 0; border: 0; cursor: pointer; padding: 16px; }
+.qc-thumb svg { max-width: 100%; height: auto; }
+.qc-prev { padding: 24px; border-radius: var(--radius); background: var(--muted); display: grid; place-items: center; width: 100%; overflow: hidden; }
+.qc-side { position: sticky; top: 80px; align-items: center; }
+.qr.is-mobile .qc-side, .qr.is-tablet .qc-side { position: static; }
+.qc-frames .radio-card { flex-direction: column; align-items: flex-start; gap: 4px; }
+.qr.is-mobile .qc-frames { grid-template-columns: minmax(0, 1fr); }
+.qc-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.qr:not(.is-mobile) .le-bar .grow { flex: 0 0 auto; }
+.ig.is-disabled { background: var(--muted); }
+.ig.is-disabled input { color: var(--muted-foreground); cursor: not-allowed; }
+.ls-kpi .delta { white-space: normal; flex-wrap: wrap; }
