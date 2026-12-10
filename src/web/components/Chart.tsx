@@ -21,7 +21,8 @@ export function Chart({ kind = 'line', height = 240, labels, series, suffix = ''
   const step = Math.max(1, Math.ceil(n / 7));
   const label = aria ?? series.map((s) => s.name).join(', ') + (labels.length ? ', ' + labels[0] + '–' + labels[n - 1] : '');
   return (
-    <div className="chart" style={{ height }} role="figure" aria-label={label}>
+    // overflow-x: clip — скрытые подсказки у краёв не расширяют страницу (сверху подсказка по-прежнему видна)
+    <div className="chart" style={{ height, overflowX: 'clip' }} role="figure" aria-label={label}>
       <div className="plot">
         {ticks.map((f) => <div key={f} className="gl" style={{ top: 100 - f * 100 + '%' }}><span className="yl">{short(nice * f)}</span></div>)}
         {kind === 'line' && (
@@ -48,7 +49,7 @@ export function Chart({ kind = 'line', height = 240, labels, series, suffix = ''
           {labels.map((l, i) => (
             <div key={'h' + i} className="hit" tabIndex={0} aria-label={l + ': ' + series.map((se) => se.name + ' ' + fmt(se.values[i] || 0)).join(', ')}>
               <span className="guide" />
-              <div className="tt">
+              <div className="tt" style={i < n / 3 ? { left: 0, transform: 'translate(0, -4px)' } : i >= (2 * n) / 3 ? { left: 'auto', right: 0, transform: 'translate(0, -4px)' } : undefined}>
                 <div className="fw6" style={{ marginBottom: 4 }}>{l}</div>
                 {series.map((se) => (
                   <div key={se.name} className="row g2 between" style={{ gap: 16 }}>
