@@ -3,6 +3,7 @@ import { desc, eq, and } from 'drizzle-orm';
 import { invoices, subscriptions, users } from '../db/schema';
 import { newId } from '../lib/crypto';
 import { nowSec } from '../lib/time';
+import { logEvent } from '../lib/events';
 import { ApiError, readJson, requireUser, type AppEnv } from '../http';
 import { PLANS, isPlanId } from '../../shared/plans';
 import { effectivePlan } from './account';
@@ -74,6 +75,8 @@ r.post('/billing/callback/:provider', async (c) => {
       await c.env.db.update(subscriptions).set({ status: 'cancelled' }).where(and(eq(subscriptions.userId, u.id), eq(subscriptions.status, 'active')));
       await c.env.db.insert(subscriptions).values({ id: newId(), userId: u.id, plan: inv.plan, period: inv.period, status: 'active', currentPeriodEnd: until, createdAt: now });
       await c.env.db.update(users).set({ plan: inv.plan, planUntil: until }).where(eq(users.id, u.id));
+      logEvent(c.env, u.id, 'payment', { plan: inv.plan, period: inv.period, amount: inv.amount / 100, provider: p });
+      logEvent(c.env, u.id, 'plan_change', { plan: inv.plan, until, by: 'payment' });
     }
   }
   return response;

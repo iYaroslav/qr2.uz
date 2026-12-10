@@ -46,7 +46,7 @@ async function finish(c: C, ext: ExtIdentity, o: { consent: boolean; lang: Lang;
     await setSignedCookie(c, PENDING_COOKIE, { ext, next: o.next, lang: o.lang } satisfies Pending, PENDING_TTL);
     return { result: 'pending', next: o.next };
   }
-  await createSession(c, r.userId);
+  await createSession(c, r.userId, { type: r.created ? 'register' : 'login', provider: ext.provider });
   return { result: r.created ? 'new' : 'ok', next: o.next };
 }
 

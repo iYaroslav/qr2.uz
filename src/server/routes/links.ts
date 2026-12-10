@@ -4,6 +4,7 @@ import { clicks, links } from '../db/schema';
 import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '../http';
 import { hashPassword, newId, randomSlug } from '../lib/crypto';
 import { rateLimit } from '../lib/ratelimit';
+import { logEvent } from '../lib/events';
 import { nowSec } from '../lib/time';
 import { normalizeUrl, urlProblem } from '../lib/url';
 import { slugProblem } from '../../shared/slug';
@@ -186,6 +187,7 @@ r.post('/links', async (c) => {
     }
     const row = await c.env.db.select().from(links).where(eq(links.id, id)).get();
     if (!row) throw new Error('link vanished after insert');
+    logEvent(c.env, u.id, 'link_create', { slug: row.slug });
     return c.json(linkJson(row, host(c.env)), 201);
   }
   if (custom) throw new ApiError(409, 'slug_taken');
@@ -248,6 +250,7 @@ r.patch('/links/:id', async (c) => {
       if (isUniqueViolation(e)) throw new ApiError(409, 'slug_taken');
       throw e;
     }
+    logEvent(c.env, u.id, 'link_update', { slug: patch.slug ?? l.slug, fields: Object.keys(patch).filter((k) => k !== 'updatedAt' && k !== 'slugKey').join(',') });
   }
   return c.json(linkJson(await ownLink(c.env.db, u, l.id), host(c.env)));
 });
@@ -256,6 +259,7 @@ r.delete('/links/:id', async (c) => {
   const u = requireUser(c);
   const l = await ownLink(c.env.db, u, c.req.param('id'));
   await c.env.db.delete(links).where(eq(links.id, l.id));
+  logEvent(c.env, u.id, 'link_delete', { slug: l.slug });
   return c.json({ ok: true });
 });
 
@@ -284,6 +288,7 @@ r.post('/links/bulk', async (c) => {
     }
     default: throw new ApiError(422, 'action_invalid');
   }
+  logEvent(c.env, u.id, b.action === 'delete' ? 'link_delete' : 'link_update', { bulk: String(b.action), count: ids.length });
   return c.json({ ok: true });
 });
 
@@ -304,6 +309,7 @@ r.put('/links/:id/qr', async (c) => {
     patch.qrAt = nowSec();
   }
   await c.env.db.update(links).set(patch).where(eq(links.id, l.id));
+  logEvent(c.env, u.id, 'link_update', { slug: l.slug, fields: 'qr' });
   return c.json(linkJson(await ownLink(c.env.db, u, l.id), host(c.env)));
 });
 

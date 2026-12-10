@@ -7,6 +7,7 @@ import { bioPages, users } from '../db/schema';
 import { ApiError, readJson, requireUser, type AppEnv } from '../http';
 import { newId } from '../lib/crypto';
 import { nowSec } from '../lib/time';
+import { logEvent } from '../lib/events';
 import { effectivePlan } from './account';
 import { BIO_DRAFT_MAX, buildBioPublic, type BioDraft, type BioPublic } from '../../shared/bio';
 import { slugProblem } from '../../shared/slug';
@@ -49,7 +50,8 @@ r.get('/bio/:slug', async (c) => {
   const row = await c.env.db.select({ published: bioPages.published, user: users }).from(bioPages)
     .innerJoin(users, eq(users.id, bioPages.userId))
     .where(eq(bioPages.slugKey, slug.toLowerCase())).get();
-  if (!row || !row.published) throw new ApiError(404, 'not_found');
+  // страница заблокированного пользователя не показывается, как и его ссылки
+  if (!row || !row.published || row.user.blockedAt !== null) throw new ApiError(404, 'not_found');
   const st = JSON.parse(row.published) as Stored;
   const branding = effectivePlan(row.user) === 'free' || st.foot;
   return c.json({ ...st.page, branding } satisfies BioPublic);
@@ -95,6 +97,7 @@ r.post('/me/bio/publish', async (c) => {
     if (String(e).includes('UNIQUE')) throw new ApiError(409, 'slug_taken');
     throw e;
   }
+  logEvent(c.env, u.id, 'bio_publish', { slug: built.page.slug });
   return c.json(ownerJson(await pageOf(c.env.db, u.id)));
 });
 

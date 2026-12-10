@@ -69,7 +69,7 @@ account.post('/auth/register', async (c) => {
     consentVersion: CONSENT_VERSION, consentAt: now, createdAt: now,
   });
   await c.env.db.insert(authIdentities).values({ id: newId(), userId: id, provider: 'phone', subject: phone, label: phone, createdAt: now });
-  await createSession(c, id);
+  await createSession(c, id, { type: 'register', provider: 'phone' });
   const u = await c.env.db.select().from(users).where(eq(users.id, id)).get();
   if (!u) throw new Error('user vanished after insert');
   return c.json(await meJson(c.env.db, u), 201);
@@ -88,7 +88,7 @@ account.post('/auth/login', async (c) => {
     .where(and(eq(authIdentities.provider, 'phone'), eq(authIdentities.subject, phone))).get();
   const u = row?.user;
   if (!u || u.passwordHash === null || !(await verifyPassword(password, u.passwordHash))) throw new ApiError(401, 'bad_credentials');
-  await createSession(c, u.id);
+  await createSession(c, u.id, { type: 'login', provider: 'phone' });
   return c.json(await meJson(c.env.db, u));
 });
 

@@ -46,6 +46,7 @@ const M: Record<string, [string, string]> = {
   identity_taken: ['Этот способ входа уже привязан к другому аккаунту.', 'Bu kirish usuli boshqa akkauntga ulangan.'],
   already_linked: ['Эта почта уже привязана.', 'Bu pochta allaqachon ulangan.'],
   last_identity: ['Нельзя отвязать последний способ входа.', 'Oxirgi kirish usulini uzib bo‘lmaydi.'],
+  user_blocked: ['Аккаунт заблокирован. Напишите в поддержку: support@qr2.uz.', 'Akkaunt bloklangan. Qo‘llab-quvvatlashga yozing: support@qr2.uz.'],
   no_password: ['Пароль не задан — вы входите другим способом.', 'Parol o‘rnatilmagan — siz boshqa usul bilan kirasiz.'],
 };
 
