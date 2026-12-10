@@ -15,6 +15,13 @@
       "when": 1796895984468,
       "tag": "0001_bio_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796926465172,
+      "tag": "0002_auth_identities",
+      "breakpoints": true
     }
   ]
 }

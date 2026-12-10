@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { and, count, eq, gte, ne, sql } from 'drizzle-orm';
-import { links, sessions, users, invoices, subscriptions, clicks, bioPages } from '../db/schema';
+import { links, sessions, users, invoices, subscriptions, clicks, bioPages, authIdentities, emailTokens } from '../db/schema';
 import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '../http';
 import { hashPassword, newId, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
@@ -43,7 +43,7 @@ export async function usage(db: DB, userId: string) {
 export async function meJson(db: DB, u: User) {
   const plan = effectivePlan(u);
   return {
-    user: { id: u.id, phone: u.phone, email: u.email, name: u.name, company: u.company, lang: u.lang, isAdmin: u.isAdmin, createdAt: u.createdAt, plan, planUntil: u.planUntil },
+    user: { id: u.id, phone: u.phone, email: u.email, name: u.name, company: u.company, lang: u.lang, isAdmin: u.isAdmin, createdAt: u.createdAt, plan, planUntil: u.planUntil, hasPassword: u.passwordHash !== null },
     limits: limitsForJson(PLANS[plan].limits),
     usage: await usage(db, u.id),
   };
@@ -61,13 +61,15 @@ account.post('/auth/register', async (c) => {
   if (password.length < 8 || password.length > 128) throw new ApiError(422, 'password_short');
   if (b.consent !== true) throw new ApiError(422, 'consent_required');
   const exists = await c.env.db.select({ id: users.id }).from(users).where(eq(users.phone, phone)).get();
-  if (exists) throw new ApiError(409, 'phone_taken');
+  const linked = await c.env.db.select({ id: authIdentities.id }).from(authIdentities).where(and(eq(authIdentities.provider, 'phone'), eq(authIdentities.subject, phone))).get();
+  if (exists || linked) throw new ApiError(409, 'phone_taken');
   const now = nowSec();
   const id = newId();
   await c.env.db.insert(users).values({
     id, phone, name, passwordHash: await hashPassword(password), lang: b.lang === 'uz' ? 'uz' : 'ru',
     consentVersion: CONSENT_VERSION, consentAt: now, createdAt: now,
   });
+  await c.env.db.insert(authIdentities).values({ id: newId(), userId: id, provider: 'phone', subject: phone, label: phone, createdAt: now });
   await createSession(c, id);
   const u = await c.env.db.select().from(users).where(eq(users.id, id)).get();
   if (!u) throw new Error('user vanished after insert');
@@ -81,8 +83,12 @@ account.post('/auth/login', async (c) => {
   if (!phone) throw new ApiError(422, 'phone_invalid');
   await rateLimit(c.env, 'login-ip', c.env.clientIp(c.req.raw), 20, 900);
   await rateLimit(c.env, 'login-phone', phone, 10, 900);
-  const u = await c.env.db.select().from(users).where(eq(users.phone, phone)).get();
-  if (!u || !(await verifyPassword(password, u.passwordHash))) throw new ApiError(401, 'bad_credentials');
+  // вход по телефону — только если способ phone привязан (его можно отвязать в настройках)
+  const row = await c.env.db.select({ user: users }).from(authIdentities)
+    .innerJoin(users, eq(users.id, authIdentities.userId))
+    .where(and(eq(authIdentities.provider, 'phone'), eq(authIdentities.subject, phone))).get();
+  const u = row?.user;
+  if (!u || u.passwordHash === null || !(await verifyPassword(password, u.passwordHash))) throw new ApiError(401, 'bad_credentials');
   await createSession(c, u.id);
   return c.json(await meJson(c.env.db, u));
 });
@@ -125,6 +131,7 @@ account.post('/me/password', async (c) => {
   await rateLimit(c.env, 'password', u.id, 10, 900);
   const current = typeof b.current === 'string' ? b.current : '';
   const next = typeof b.next === 'string' ? b.next : '';
+  if (u.passwordHash === null) throw new ApiError(409, 'no_password');
   if (!(await verifyPassword(current, u.passwordHash))) throw new ApiError(403, 'bad_password');
   if (next.length < 8 || next.length > 128) throw new ApiError(422, 'password_short');
   await c.env.db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, u.id));
@@ -149,18 +156,20 @@ account.post('/me/sessions/revoke-others', async (c) => {
   return c.json({ ok: true });
 });
 
-/** Удаление аккаунта и всех данных: ссылки, клики, сессии, подписки, счета. */
+/** Удаление аккаунта и всех данных: ссылки, клики, сессии, способы входа, подписки, счета. Пароль — если он задан. */
 account.delete('/me', async (c) => {
   const u = requireUser(c);
   const b = await readJson(c);
   await rateLimit(c.env, 'delete-account', u.id, 5, 900);
   const password = typeof b.password === 'string' ? b.password : '';
-  if (!(await verifyPassword(password, u.passwordHash))) throw new ApiError(403, 'bad_password');
+  if (u.passwordHash !== null && !(await verifyPassword(password, u.passwordHash))) throw new ApiError(403, 'bad_password');
   const db = c.env.db;
   await db.delete(clicks).where(eq(clicks.userId, u.id));
   await db.delete(links).where(eq(links.userId, u.id));
   await db.delete(bioPages).where(eq(bioPages.userId, u.id));
   await db.delete(sessions).where(eq(sessions.userId, u.id));
+  await db.delete(authIdentities).where(eq(authIdentities.userId, u.id));
+  await db.delete(emailTokens).where(eq(emailTokens.userId, u.id));
   await db.delete(subscriptions).where(eq(subscriptions.userId, u.id));
   await db.delete(invoices).where(eq(invoices.userId, u.id));
   await db.delete(users).where(eq(users.id, u.id));

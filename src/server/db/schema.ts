@@ -4,11 +4,11 @@ import { sqliteTable, text, integer, index, uniqueIndex, primaryKey } from 'driz
 
 export const users = sqliteTable('users', {
   id: text('id').primaryKey(),
-  phone: text('phone'), // E.164 без «+»: 998901234567
-  email: text('email'),
+  phone: text('phone'), // E.164 без «+»: 998901234567; null — вход без телефона
+  email: text('email'), // контактный email из профиля (не обязательно подтверждён — подтверждённые в auth_identities)
   name: text('name').notNull().default(''),
   company: text('company').notNull().default(''),
-  passwordHash: text('password_hash').notNull(),
+  passwordHash: text('password_hash'), // null — вход только через внешние способы (Google, Telegram, почта)
   plan: text('plan').notNull().default('free'),
   planUntil: integer('plan_until'),
   lang: text('lang').notNull().default('ru'),
@@ -25,6 +25,35 @@ export const sessions = sqliteTable('sessions', {
   expiresAt: integer('expires_at').notNull(),
   device: text('device').notNull().default(''),
 }, (t) => [index('sessions_user').on(t.userId)]);
+
+/**
+ * Способы входа. phone — subject = телефон (пароль в users.password_hash); google — sub из id_token;
+ * telegram — id пользователя; email — адрес в нижнем регистре (подтверждён ссылкой из письма).
+ * email — подтверждённый провайдером адрес (для связки аккаунтов по почте), label — подпись в настройках.
+ */
+export const authIdentities = sqliteTable('auth_identities', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(), // phone | google | telegram | email
+  subject: text('subject').notNull(),
+  email: text('email'),
+  label: text('label').notNull().default(''),
+  createdAt: integer('created_at').notNull(),
+}, (t) => [uniqueIndex('auth_identities_provider_subject').on(t.provider, t.subject), index('auth_identities_user').on(t.userId), index('auth_identities_email').on(t.email)]);
+
+/** Одноразовые ссылки входа на почту. Храним только SHA-256 токена; used_at — ссылка уже использована. */
+export const emailTokens = sqliteTable('email_tokens', {
+  id: text('id').primaryKey(), // SHA-256 от токена из письма
+  email: text('email').notNull(),
+  purpose: text('purpose').notNull(), // login | link
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }), // для link — кому привязать
+  consent: integer('consent', { mode: 'boolean' }).notNull().default(false), // согласие с офертой дано при запросе
+  lang: text('lang').notNull().default('ru'),
+  next: text('next').notNull().default('/app'),
+  createdAt: integer('created_at').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+  usedAt: integer('used_at'),
+}, (t) => [index('email_tokens_expires').on(t.expiresAt)]);
 
 export const links = sqliteTable('links', {
   id: text('id').primaryKey(),
