@@ -16,7 +16,12 @@ export const users = sqliteTable('users', {
   consentVersion: text('consent_version').notNull(),
   consentAt: integer('consent_at').notNull(),
   createdAt: integer('created_at').notNull(),
-}, (t) => [uniqueIndex('users_phone').on(t.phone), uniqueIndex('users_email').on(t.email)]);
+  /** Заблокирован админом: войти нельзя, ссылки отдают заглушку «отключена». null — активен. */
+  blockedAt: integer('blocked_at'),
+  blockedReason: text('blocked_reason'),
+  /** Последний запрос с сессией (обновляется не чаще раза в час). */
+  lastSeenAt: integer('last_seen_at'),
+}, (t) => [uniqueIndex('users_phone').on(t.phone), uniqueIndex('users_email').on(t.email), index('users_created').on(t.createdAt)]);
 
 export const sessions = sqliteTable('sessions', {
   id: text('id').primaryKey(), // SHA-256 от токена из cookie; сам токен не храним
@@ -24,6 +29,10 @@ export const sessions = sqliteTable('sessions', {
   createdAt: integer('created_at').notNull(),
   expiresAt: integer('expires_at').notNull(),
   device: text('device').notNull().default(''),
+  /** site — кабинет на qr2.uz; admin — админка на root.qr2.uz (своя cookie, короче срок). */
+  kind: text('kind').notNull().default('site'),
+  /** Когда в этой сессии подтверждён код 2FA (только admin). */
+  mfaAt: integer('mfa_at'),
 }, (t) => [index('sessions_user').on(t.userId)]);
 
 /**
@@ -91,7 +100,7 @@ export const clicks = sqliteTable('clicks', {
   browser: text('browser').notNull(),
   referrer: text('referrer').notNull().default(''), // только хост
   visitor: text('visitor').notNull(), // хеш(IP+UA+суточная соль); сырой IP не хранится
-}, (t) => [index('clicks_link_ts').on(t.linkId, t.ts), index('clicks_user_ts').on(t.userId, t.ts)]);
+}, (t) => [index('clicks_link_ts').on(t.linkId, t.ts), index('clicks_user_ts').on(t.userId, t.ts), index('clicks_ts').on(t.ts)]);
 
 /** Суточные соли для хеша посетителя. Удаляются после смены суток — восстановить хеш нельзя. */
 export const salts = sqliteTable('salts', {
@@ -152,3 +161,71 @@ export const bioPages = sqliteTable('bio_pages', {
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 }, (t) => [uniqueIndex('bio_pages_slug_key').on(t.slugKey), index('bio_pages_user').on(t.userId)]);
+
+/**
+ * 2FA админа (TOTP, RFC 6238). Секрет зашифрован AES-GCM ключом ADMIN_TOTP_KEY.
+ * confirmed_at null — настройка начата, но не подтверждена первым кодом.
+ * last_step — последний принятый шаг (защита от повторного использования кода).
+ * failed / locked_until — блокировка после 5 неверных кодов на 15 минут.
+ */
+export const adminTotp = sqliteTable('admin_totp', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  secretEnc: text('secret_enc').notNull(),
+  confirmedAt: integer('confirmed_at'),
+  lastStep: integer('last_step').notNull().default(0),
+  failed: integer('failed').notNull().default(0),
+  lockedUntil: integer('locked_until'),
+  createdAt: integer('created_at').notNull(),
+});
+
+/** Резервные коды 2FA: только HMAC кода, used_at — использован (одноразовые). */
+export const adminBackupCodes = sqliteTable('admin_backup_codes', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: text('code_hash').notNull(),
+  usedAt: integer('used_at'),
+  createdAt: integer('created_at').notNull(),
+}, (t) => [index('admin_backup_codes_user').on(t.userId), uniqueIndex('admin_backup_codes_hash').on(t.codeHash)]);
+
+/**
+ * Лёгкий журнал действий пользователей (для админки и сегментов). Хранится 180 дней (cron).
+ * type: login | register | link_create | link_update | link_delete | bio_publish | plan_change | payment.
+ * meta — короткий JSON без персональных данных (способ входа, слаг, тариф, сумма).
+ */
+export const userEvents = sqliteTable('user_events', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  ts: integer('ts').notNull(),
+  type: text('type').notNull(),
+  meta: text('meta').notNull().default('{}'),
+}, (t) => [index('user_events_user_ts').on(t.userId, t.ts), index('user_events_ts').on(t.ts)]);
+
+/** Журнал действий админа: кто, что, над кем, когда, старое и новое значение (JSON). Не чистится. */
+export const adminAudit = sqliteTable('admin_audit', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  adminId: text('admin_id').notNull(), // без FK: журнал переживает удаление аккаунтов
+  ts: integer('ts').notNull(),
+  action: text('action').notNull(),
+  targetType: text('target_type').notNull().default(''), // user | link | report | users
+  targetId: text('target_id').notNull().default(''),
+  before: text('before'),
+  after: text('after'),
+}, (t) => [index('admin_audit_ts').on(t.ts), index('admin_audit_target').on(t.targetType, t.targetId)]);
+
+/**
+ * Сегмент активности пользователя (src/server/lib/segments.ts). Пересчитывается cron раз в сутки
+ * (и кнопкой в админке) — список пользователей читает готовые значения.
+ */
+export const userSegments = sqliteTable('user_segments', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  segment: text('segment').notNull(), // new | hot | warm | cooling | sleeping | churned
+  paying: integer('paying', { mode: 'boolean' }).notNull().default(false),
+  expiring: integer('expiring', { mode: 'boolean' }).notNull().default(false),
+  atLimit: integer('at_limit', { mode: 'boolean' }).notNull().default(false),
+  lastActiveAt: integer('last_active_at'),
+  events7: integer('events7').notNull().default(0),
+  events30: integer('events30').notNull().default(0),
+  clicks30: integer('clicks30').notNull().default(0),
+  clicksPrev30: integer('clicks_prev30').notNull().default(0),
+  computedAt: integer('computed_at').notNull(),
+}, (t) => [index('user_segments_segment').on(t.segment)]);
