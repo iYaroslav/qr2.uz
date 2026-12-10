@@ -35,3 +35,8 @@ crons = ["17 21 * * *"]
 
 [observability]
 enabled = true
+
+# Журналы вызовов (метод, URL, IP, страна, user-agent каждого запроса) не пишем:
+# лишние персональные данные. Остаются только наши console.log/console.error.
+[observability.logs]
+invocation_logs = false
