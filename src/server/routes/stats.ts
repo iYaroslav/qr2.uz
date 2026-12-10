@@ -11,14 +11,26 @@ import type { DB } from '../deps';
 
 interface Range { from: number; to: number; days: number; limited: boolean; firstDay: string }
 
-/** Период: последние N суток (включая сегодня), обрезанный глубиной истории тарифа. */
-function range(u: User, daysRaw: string | undefined): Range {
-  const allowed = PLANS[effectivePlan(u)].limits.historyDays;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Период: последние N суток (включая сегодня) или свой from..to (YYYY-MM-DD), обрезанный глубиной истории тарифа. */
+function range(u: User, daysRaw: string | undefined, fromRaw?: string, toRaw?: string): Range {
+  const allowed = Math.min(PLANS[effectivePlan(u)].limits.historyDays, 730);
+  const today = tashkentDay(nowSec());
+  if (fromRaw && DAY_RE.test(fromRaw) && !Number.isNaN(Date.parse(fromRaw))) {
+    const earliest = addDays(today, -(allowed - 1));
+    let to = toRaw && DAY_RE.test(toRaw) && !Number.isNaN(Date.parse(toRaw)) && toRaw < today ? toRaw : today;
+    let from = fromRaw > to ? to : fromRaw;
+    const limited = from < earliest;
+    if (limited) from = earliest;
+    if (to < from) to = from;
+    const days = Math.round((dayStart(to) - dayStart(from)) / 86400) + 1;
+    return { from: dayStart(from), to: dayStart(addDays(to, 1)), days, limited, firstDay: from };
+  }
   let days = Number(daysRaw || 30) | 0;
   if (days < 1) days = 30;
   const limited = days > allowed;
-  days = Math.min(days, allowed, 730);
-  const today = tashkentDay(nowSec());
+  days = Math.min(days, allowed);
   const firstDay = addDays(today, -(days - 1));
   return { from: dayStart(firstDay), to: dayStart(addDays(today, 1)), days, limited, firstDay };
 }
@@ -96,7 +108,7 @@ r.get('/links/:id/stats', async (c) => {
   const u = requireUser(c);
   const l = await c.env.db.select().from(links).where(and(eq(links.id, c.req.param('id')), eq(links.userId, u.id))).get();
   if (!l) throw new ApiError(404, 'not_found');
-  const rg = range(u, c.req.query('days'));
+  const rg = range(u, c.req.query('days'), c.req.query('from'), c.req.query('to'));
   return c.json({ link: linkJson(l, c.env.selfHosts[0]), ...(await report(c.env.db, u, eq(clicks.linkId, l.id), rg)) });
 });
 
@@ -130,7 +142,7 @@ r.get('/links/:id/export.csv', async (c) => {
   if (!PLANS[effectivePlan(u)].limits.csvExport) throw new ApiError(402, 'plan_required', { feature: 'csv_export' });
   const l = await c.env.db.select().from(links).where(and(eq(links.id, c.req.param('id')), eq(links.userId, u.id))).get();
   if (!l) throw new ApiError(404, 'not_found');
-  const rg = range(u, c.req.query('days'));
+  const rg = range(u, c.req.query('days'), c.req.query('from'), c.req.query('to'));
   const rows = await c.env.db.select().from(clicks)
     .where(and(eq(clicks.linkId, l.id), gte(clicks.ts, rg.from), lt(clicks.ts, rg.to)))
     .orderBy(clicks.ts).limit(100_000);

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import { and, desc, eq, inArray, like, or, sql, count, isNull, isNotNull, gt, lte } from 'drizzle-orm';
-import { links } from '../db/schema';
+import { and, desc, eq, inArray, like, or, sql, count, isNull, isNotNull, gt, gte, lte } from 'drizzle-orm';
+import { clicks, links } from '../db/schema';
 import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '../http';
 import { hashPassword, newId, randomSlug } from '../lib/crypto';
 import { rateLimit } from '../lib/ratelimit';
@@ -108,7 +108,9 @@ r.get('/links', async (c) => {
   const tag = (c.req.query('tag') || '').trim().slice(0, 30);
   const status = c.req.query('status') || 'all';
   const hasQr = c.req.query('qr') === '1';
-  const sort = c.req.query('sort') === 'clicks' ? 'clicks' : 'created';
+  const sortQ = c.req.query('sort');
+  const sort = sortQ === 'clicks' || sortQ === 'title' ? sortQ : 'created';
+  const days = Math.min(3650, Math.max(0, Number(c.req.query('days') || 0) | 0));
   const page = Math.max(1, Number(c.req.query('page') || 1) | 0);
   const pageSize = Math.min(100, Math.max(1, Number(c.req.query('pageSize') || 20) | 0));
   const now = nowSec();
@@ -120,6 +122,7 @@ r.get('/links', async (c) => {
   }
   if (tag) conds.push(like(links.tags, `%${JSON.stringify(tag).replace(/[%_]/g, '')}%`));
   if (hasQr) conds.push(isNotNull(links.qr));
+  if (days) conds.push(gte(links.createdAt, now - days * 86400));
   if (status === 'active') conds.push(eq(links.disabled, false), eq(links.blocked, false), or(isNull(links.expiresAt), gt(links.expiresAt, now))!);
   else if (status === 'disabled') conds.push(eq(links.disabled, true));
   else if (status === 'expired') conds.push(lte(links.expiresAt, now));
@@ -127,10 +130,20 @@ r.get('/links', async (c) => {
   else if (status === 'protected') conds.push(isNotNull(links.passwordHash));
   const where = and(...conds);
   const total = (await c.env.db.select({ n: count() }).from(links).where(where).get())?.n ?? 0;
+  const order = sort === 'clicks' ? [desc(links.clicks)]
+    : sort === 'title' ? [sql`case when ${links.title} = '' then 1 else 0 end`, sql`${links.title} collate nocase`, sql`${links.slug} collate nocase`]
+    : [desc(links.createdAt)];
   const rows = await c.env.db.select().from(links).where(where)
-    .orderBy(sort === 'clicks' ? desc(links.clicks) : desc(links.createdAt), desc(links.id))
+    .orderBy(...order, desc(links.id))
     .limit(pageSize).offset((page - 1) * pageSize);
-  return c.json({ items: rows.map((l) => linkJson(l, host(c.env))), total, page, pageSize, tags: await userTags(c.env.db, u.id) });
+  // сканы QR за всё время — для карточек QR-кодов и списка
+  const scans = new Map<string, number>();
+  if (rows.length) {
+    const sc = await c.env.db.select({ id: clicks.linkId, n: count() }).from(clicks)
+      .where(and(inArray(clicks.linkId, rows.map((l) => l.id)), eq(clicks.source, 'qr'))).groupBy(clicks.linkId);
+    for (const x of sc) scans.set(x.id, x.n);
+  }
+  return c.json({ items: rows.map((l) => ({ ...linkJson(l, host(c.env)), scans: scans.get(l.id) ?? 0 })), total, page, pageSize, tags: await userTags(c.env.db, u.id) });
 });
 
 r.post('/links', async (c) => {
