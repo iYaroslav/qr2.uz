@@ -29,7 +29,7 @@ function useUsage() {
   const { lang } = usePrefs();
   const used = me.usage.linksMonth, max = me.limits.linksPerMonth;
   const pct = Math.min(100, Math.round((used / Math.max(1, max) * 100)));
-  return { used, max, pct, level: used >= max ? 'full' : used / max >= 0.9 ? 'warn' : 'normal', plan: PLAN_NAMES[me.user.plan][lang === 'ru' ? 0 : 1] };
+  return { used, max, pct, level: used >= max ? 'full' : used / max >= 0.9 ? 'warn' : 'normal', plan: PLAN_NAMES[me.user.plan][lang === 'ru' ? 0 : 1], top: me.user.plan === 'pro' };
 }
 
 function initials(name: string, phone: string | null): string {
@@ -65,7 +65,9 @@ function Sidebar({ active }: { active: NavKey }) {
             <div className="row between t12"><span>{ru ? 'Ссылки за месяц' : 'Oylik havolalar'}</span><span className="tnum fw5 nowrap">{fmtNum(u.used)} / {fmtNum(u.max)}</span></div>
             <div className={'progress' + (u.level === 'full' ? ' p-err' : u.level === 'warn' ? ' p-warn' : '')} role="progressbar" aria-valuenow={u.used} aria-valuemin={0} aria-valuemax={u.max} aria-label={ru ? 'Ссылки' : 'Havolalar'}><span style={{ width: u.pct + '%' }} /></div>
           </div>
-          <Link to="/app/billing" className="btn btn-outline btn-sm w100"><I n="upgrade" />{ru ? 'Повысить тариф' : 'Tarifni oshirish'}</Link>
+          {u.top
+            ? <Link to="/app/billing" className="btn btn-ghost btn-sm w100">{ru ? 'Управление тарифом' : 'Tarifni boshqarish'}</Link>
+            : <Link to="/app/billing" className="btn btn-outline btn-sm w100"><I n="upgrade" />{ru ? 'Повысить тариф' : 'Tarifni oshirish'}</Link>}
         </div>
         <a href="mailto:support@qr2.uz" className="nav-item"><I n="info" /><span className="nl">{ru ? 'Помощь' : 'Yordam'}</span></a>
       </div>
