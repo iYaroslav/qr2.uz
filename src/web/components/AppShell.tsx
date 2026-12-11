@@ -7,6 +7,7 @@ import { useAuth, useMe } from '../lib/auth';
 import { api, type LinksPage } from '../lib/api';
 import { fmtPhone, fmtNum, userLabel } from '../lib/format';
 import { I, Logo, Menu, MenuItem, MenuSep } from './ui';
+import { Avatar } from './Avatar';
 import { Toasts } from '../lib/toast';
 
 export type NavKey = 'dashboard' | 'links' | 'qr' | 'pages' | 'domains' | 'billing' | 'settings';
@@ -191,9 +192,9 @@ function Topbar({ onSearch, onMenu }: { onSearch(): void; onMenu(): void }) {
         <Link to="/app/links/new" className="btn btn-primary btn-sm dk"><I n="plus" />{t.create}</Link>
         <span className="vr dk" style={{ margin: '12px 4px' }} />
         <Menu width={280} trigger={
-          <button type="button" className="btn btn-ghost btn-sm tap" style={{ padding: '0 4px' }} aria-label={t.profile}><span className="avatar">{initials(me.user.name, me.user.phone ?? (me.user.email ?? '?').slice(0, 1).toUpperCase())}</span><I n="chev-d" s={12} className="dk muted" /></button>
+          <button type="button" className="btn btn-ghost btn-sm tap" style={{ padding: '0 4px' }} aria-label={t.profile}><Avatar src={me.user.avatar}>{initials(me.user.name, me.user.phone ?? (me.user.email ?? '?').slice(0, 1).toUpperCase())}</Avatar><I n="chev-d" s={12} className="dk muted" /></button>
         }>
-          <div className="col g1 p3"><p className="fw6">{userLabel(me.user)}</p><p className="t12 muted mono">{fmtPhone(me.user.phone) || me.user.email}</p></div>
+          <div className="row g3 p3"><Avatar src={me.user.avatar}>{initials(me.user.name, me.user.phone ?? (me.user.email ?? '?').slice(0, 1).toUpperCase())}</Avatar><div className="col g1 minw0"><p className="fw6 trunc">{userLabel(me.user)}</p><p className="t12 muted mono trunc">{fmtPhone(me.user.phone) || me.user.email}</p></div></div>
           <MenuSep />
           <MenuItem asChild><Link to="/app/settings" className="menu-item"><I n="settings" />{t.settings}</Link></MenuItem>
           <MenuItem className="menu-item danger" onSelect={() => { logout().then(() => nav('/login'), (e) => console.error('logout', e)); }}><I n="logout" />{t.logout}</MenuItem>

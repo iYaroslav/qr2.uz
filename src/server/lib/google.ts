@@ -6,7 +6,7 @@ export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
-export interface GoogleClaims { sub: string; email: string | null; emailVerified: boolean; name: string }
+export interface GoogleClaims { sub: string; email: string | null; emailVerified: boolean; name: string; picture: string | null }
 
 export async function pkceChallenge(verifier: string): Promise<string> {
   return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
@@ -83,5 +83,6 @@ export async function verifyGoogleIdToken(fetchFn: typeof fetch, idToken: string
     email,
     emailVerified: email !== null && (claims.email_verified === true || claims.email_verified === 'true'),
     name: typeof claims.name === 'string' ? claims.name.slice(0, 80) : '',
+    picture: typeof claims.picture === 'string' ? claims.picture : null,
   };
 }

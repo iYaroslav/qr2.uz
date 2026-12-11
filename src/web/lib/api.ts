@@ -66,7 +66,7 @@ export interface Limits {
 }
 
 export interface Me {
-  user: { id: string; phone: string | null; email: string | null; name: string; company: string; lang: 'ru' | 'uz'; isAdmin: boolean; createdAt: number; plan: PlanId; planUntil: number | null; hasPassword: boolean };
+  user: { id: string; phone: string | null; email: string | null; name: string; company: string; lang: 'ru' | 'uz'; isAdmin: boolean; createdAt: number; plan: PlanId; planUntil: number | null; hasPassword: boolean; avatar: string | null };
   limits: Limits;
   usage: { linksTotal: number; linksMonth: number; customSlugsMonth: number; qrMonth: number; qrTotal: number };
 }

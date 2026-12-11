@@ -14,6 +14,9 @@ import mfa from './routes/mfa';
 import { PLANS, limitsForJson } from '../shared/plans';
 import { isAdminHost, isBot, NOINDEX } from './lib/host';
 import { stubPage } from './routes/redirect';
+import { eq } from 'drizzle-orm';
+import { users } from './db/schema';
+import { fetchAvatar, safeAvatarUrl } from './lib/avatar';
 
 const ROBOTS_ADMIN = 'User-agent: *\nDisallow: /\n';
 
@@ -89,6 +92,19 @@ export function createApp() {
   api.route('/', admin);
   api.route('/', bio);
   api.all('*', () => { throw new ApiError(404, 'not_found'); });
+
+  // Фото профиля (Telegram / Google) — прокси с кэшем, на обоих хостах. Только с сессией: на сайте — своё фото,
+  // в админке — любое (для админа). Нет пользователя, нет фото или чужое — одинаково 404. Id случайные, но и по ним не отдаём.
+  app.get('/api/avatar/:id', sessionMiddleware, async (c) => {
+    const me = c.get('user');
+    const id = c.req.param('id');
+    if (!me || (c.get('admin') ? !me.isAdmin : me.id !== id)) throw new ApiError(404, 'not_found');
+    const row = me.id === id ? me : await c.env.db.select().from(users).where(eq(users.id, id)).get();
+    const url = row?.avatarUrl ? safeAvatarUrl(row.avatarUrl) : null;
+    const res = url ? await fetchAvatar(c.env.fetch, id, url) : null;
+    if (!res) throw new ApiError(404, 'not_found');
+    return new Response(res.body, { headers: { 'content-type': res.headers.get('content-type') || 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+  });
 
   app.route('/api', api);
 

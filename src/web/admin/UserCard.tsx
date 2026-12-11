@@ -6,6 +6,8 @@ import { fmtAgo, fmtDate, fmtDateTime, fmtDay, fmtNum, fmtPhone, fmtSum } from '
 import { toast } from '../lib/toast';
 import { Chart } from '../components/Chart';
 import { CopyBtn, I } from '../components/ui';
+import { Avatar } from '../components/Avatar';
+import { initials } from '../pages/account-common';
 import { ACTION_RU, adm, admErr, EVENT_RU, eventMeta, PLAN_RU, PROVIDER_RU, SEG, useAdm, userName, type UserCard as UC } from './api';
 import { Confirm, Empty, ErrorCard, FlagBadges, SegBadge } from './kit';
 
@@ -70,6 +72,7 @@ export default function UserCard() {
     <main className="content">
       <Link to="/users" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }}><I n="arrow-l" />Пользователи</Link>
       <div className="page-h">
+        <div className="row g3 minw0"><Avatar className="lg" src={u.avatar}>{initials(u.name, (u.phone || u.email || '?').slice(-2).toUpperCase())}</Avatar>
         <div className="col g2 minw0">
           <h1 className="t24 fw7 trunc">{userName(u)}</h1>
           <div className="row g1 wrap">
@@ -79,7 +82,7 @@ export default function UserCard() {
             {u.blockedAt && <span className="badge b-err"><I n="ban" s={12} />заблокирован {fmtDate(u.blockedAt)}</span>}
             {u.isAdmin && <span className="badge b-out"><I n="shield" s={12} />админ</span>}
           </div>
-        </div>
+        </div></div>
         <div className="row g2 wrap">
           <button type="button" className="btn btn-outline btn-sm" onClick={openPlan}><I n="card" />Тариф и срок</button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => { setErr(''); setDlg('revoke'); }} disabled={!data.sessions.length}><I n="logout" />Завершить сеансы</button>

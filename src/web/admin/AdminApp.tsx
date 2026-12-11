@@ -6,6 +6,7 @@ import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { api, ApiErr } from '../lib/api';
 import { maskPhone, fmtDateTime } from '../lib/format';
 import { Toasts, toast } from '../lib/toast';
+import { Avatar } from '../components/Avatar';
 import { BrandMark, I, Menu, MenuItem, MenuSep, Modal } from '../components/ui';
 import { ThemeSeg } from '../components/Public';
 import { QrCode } from '../components/QrCode';
@@ -319,7 +320,7 @@ function Shell({ s }: { s: Session }) {
             <Link to="/" className="mb adm-home"><AdminMark /></Link>
             <span className="dk muted t12">Панель владельца QR2.uz</span>
             <div className="row g2 mla">
-              <Menu width={260} trigger={<button type="button" className="btn btn-ghost btn-sm tap" aria-label="Профиль"><span className="avatar"><I n="shield" /></span><I n="chev-d" s={12} className="dk muted" /></button>}>
+              <Menu width={260} trigger={<button type="button" className="btn btn-ghost btn-sm tap" aria-label="Профиль"><Avatar src={s.user.avatar}><I n="shield" /></Avatar><I n="chev-d" s={12} className="dk muted" /></button>}>
                 <div className="col g1 p3"><p className="fw6">{userName(s.user)}</p><p className="t12 muted">Выход после суток без активности</p></div>
                 <MenuSep />
                 <MenuItem className="menu-item" onSelect={() => regenCodes()}><I n="key" />Новые резервные коды</MenuItem>

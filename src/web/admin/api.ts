@@ -75,7 +75,7 @@ export function admErr(e: unknown): string {
 export type Segment = 'new' | 'hot' | 'warm' | 'cooling' | 'sleeping' | 'churned';
 export interface Flags { paying: boolean; expiring: boolean; atLimit: boolean }
 
-export interface Session { user: { id: string; name: string; phone: string | null; email: string | null }; state: 'setup' | 'verify' | 'ok'; lockedUntil: number | null; backupLeft: number | null; mfaUntil: number | null }
+export interface Session { user: { id: string; name: string; phone: string | null; email: string | null; avatar: string | null }; state: 'setup' | 'verify' | 'ok'; lockedUntil: number | null; backupLeft: number | null; mfaUntil: number | null }
 
 export interface Summary {
   period: { days: number; from: string };
@@ -90,7 +90,7 @@ export interface Summary {
 }
 
 export interface UserRow {
-  id: string; name: string; phone: string | null; email: string | null; company: string; plan: PlanId; planUntil: number | null;
+  id: string; name: string; avatar: string | null; phone: string | null; email: string | null; company: string; plan: PlanId; planUntil: number | null;
   createdAt: number; lastSeenAt: number | null; blocked: boolean; isAdmin: boolean; segment: Segment | null; flags: Flags;
   links: number; clicks: number; providers: string[];
 }
@@ -101,7 +101,7 @@ export interface AuditItem { id: number; ts: number; action: string; before: Rec
 
 export interface UserCard {
   user: {
-    id: string; name: string; phone: string | null; email: string | null; company: string; lang: string; createdAt: number; lastSeenAt: number | null;
+    id: string; name: string; avatar: string | null; phone: string | null; email: string | null; company: string; lang: string; createdAt: number; lastSeenAt: number | null;
     plan: PlanId; planUntil: number | null; effectivePlan: PlanId; isAdmin: boolean; hasPassword: boolean; twoFa: boolean; blockedAt: number | null; blockedReason: string | null;
     consentVersion: string; consentAt: number;
   };

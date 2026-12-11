@@ -21,6 +21,8 @@ export const users = sqliteTable('users', {
   blockedReason: text('blocked_reason'),
   /** Последний запрос с сессией (обновляется не чаще раза в час). */
   lastSeenAt: integer('last_seen_at'),
+  /** Ссылка на фото из Telegram / Google (отдаётся только через /api/avatar/:id). null — фото нет. */
+  avatarUrl: text('avatar_url'),
 }, (t) => [uniqueIndex('users_phone').on(t.phone), uniqueIndex('users_email').on(t.email), index('users_created').on(t.createdAt)]);
 
 export const sessions = sqliteTable('sessions', {

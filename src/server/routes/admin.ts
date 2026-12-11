@@ -18,6 +18,7 @@ import { ApiError, readJson, requireUser, str, type AppEnv, type C, type User } 
 import { hmac, newId, randomToken, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
 import { pkceChallenge } from '../lib/google';
+import { avatarPath, saveAvatar } from '../lib/avatar';
 import { exchangeTelegramCode, telegramAuthUrl, verifyTelegramIdToken } from '../lib/telegram';
 import { clearSignedCookie, readSignedCookie, setSignedCookie } from '../lib/signed';
 import { rateLimit } from '../lib/ratelimit';
@@ -213,6 +214,7 @@ r.get('/admin/auth/telegram/callback', async (c) => {
     // нет аккаунта, не админ, заблокирован — неотличимы; пользователей отсюда не создаём
     if (!u || !u.isAdmin || u.blockedAt !== null) return tgFail(c, 'bad_credentials');
     await createSession(c, u.id);
+    await saveAvatar(c.env.db, u.id, claims.picture);
     await audit(c.env.db, u.id, 'admin.login', { type: 'admin', id: u.id }, null, { method: 'telegram' });
     // дальше — тот же шлюз 2FA, что и после пароля (setup / verify определяет GET /api/admin/session)
     return c.redirect('/');
@@ -234,7 +236,7 @@ r.get('/admin/session', async (c) => {
   const t = await totpOf(c.env.db, u.id);
   const left = t ? await c.env.db.select({ n: count() }).from(adminBackupCodes).where(and(eq(adminBackupCodes.userId, u.id), isNull(adminBackupCodes.usedAt))).get() : null;
   return c.json({
-    user: { id: u.id, name: u.name, phone: u.phone, email: u.email },
+    user: { id: u.id, name: u.name, phone: u.phone, email: u.email, avatar: avatarPath(u) },
     state: mfaState(c, t, now),
     lockedUntil: t?.lockedUntil && t.lockedUntil > now ? t.lockedUntil : null,
     backupLeft: t?.confirmedAt ? (left?.n ?? 0) : null,
@@ -411,7 +413,7 @@ function userOrder(sort: string | undefined): SQL[] {
 }
 
 const listCols = {
-  id: users.id, name: users.name, phone: users.phone, email: users.email, company: users.company, plan: users.plan, planUntil: users.planUntil,
+  id: users.id, name: users.name, avatarUrl: users.avatarUrl, phone: users.phone, email: users.email, company: users.company, plan: users.plan, planUntil: users.planUntil,
   createdAt: users.createdAt, lastSeenAt: users.lastSeenAt, blockedAt: users.blockedAt, isAdmin: users.isAdmin,
   segment: userSegments.segment, paying: userSegments.paying, expiring: userSegments.expiring, atLimit: userSegments.atLimit, lastActiveAt: userSegments.lastActiveAt,
   links: linksCount, clicks: clicksSum,
@@ -436,7 +438,7 @@ r.get('/admin/users', async (c) => {
   return c.json({
     total: tot?.n ?? 0, page, pageSize,
     items: rows.map((x) => ({
-      id: x.id, name: x.name, phone: x.phone, email: x.email, company: x.company, plan: planNow(x, now), planUntil: x.planUntil,
+      id: x.id, name: x.name, avatar: avatarPath(x), phone: x.phone, email: x.email, company: x.company, plan: planNow(x, now), planUntil: x.planUntil,
       createdAt: x.createdAt, lastSeenAt: x.lastSeenAt, blocked: x.blockedAt !== null, isAdmin: x.isAdmin,
       segment: x.segment, flags: { paying: !!x.paying, expiring: !!x.expiring, atLimit: !!x.atLimit },
       links: Number(x.links), clicks: Number(x.clicks),
@@ -510,7 +512,7 @@ r.get('/admin/users/:id', async (c) => {
     .where(and(eq(adminAudit.targetType, 'user'), eq(adminAudit.targetId, u.id))).orderBy(desc(adminAudit.ts), desc(adminAudit.id)).limit(20);
   return c.json({
     user: {
-      id: u.id, name: u.name, phone: u.phone, email: u.email, company: u.company, lang: u.lang, createdAt: u.createdAt, lastSeenAt: u.lastSeenAt,
+      id: u.id, name: u.name, avatar: avatarPath(u), phone: u.phone, email: u.email, company: u.company, lang: u.lang, createdAt: u.createdAt, lastSeenAt: u.lastSeenAt,
       plan: u.plan, planUntil: u.planUntil, effectivePlan: effectivePlan(u), isAdmin: u.isAdmin, hasPassword: u.passwordHash !== null,
       twoFa: await hasMfa(db, u.id), blockedAt: u.blockedAt, blockedReason: u.blockedReason, consentVersion: u.consentVersion, consentAt: u.consentAt,
     },

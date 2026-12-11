@@ -12,6 +12,7 @@ import { errText } from '../lib/errors';
 import { toast } from '../lib/toast';
 import { fmtDate, fmtDateTime, fmtNum, fmtPhone, userLabel } from '../lib/format';
 import { I, Modal } from '../components/ui';
+import { Avatar } from '../components/Avatar';
 import { TwoFactor } from './TwoFactor';
 import { Soon, SoonBadge, firstPlanWhere, initials, planName, plural } from './account-common';
 
@@ -129,7 +130,7 @@ function Profile({ t }: { t: TT }) {
     <form className="card" onSubmit={save} noValidate>
       <div className="card-b col g5">
         <div className="row g4">
-          <span className="avatar lg" style={{ width: 64, height: 64, fontSize: 22 }}>{initials(name || me.user.name, me.user.phone ? me.user.phone.slice(-2) : (me.user.email || '?').slice(0, 1).toUpperCase())}</span>
+          <Avatar className="lg" style={{ width: 64, height: 64, fontSize: 22 }} src={me.user.avatar}>{initials(name || me.user.name, me.user.phone ? me.user.phone.slice(-2) : (me.user.email || '?').slice(0, 1).toUpperCase())}</Avatar>
           <div className="col g1 minw0"><p className="t16 fw6 trunc">{name || userLabel(me.user)}</p><p className="t12 muted">{t.since(fmtDate(me.user.createdAt))}</p></div>
         </div>
         <div className="grid c2 g4">
@@ -439,7 +440,7 @@ function Team({ t }: { t: TT }) {
         <div className="tbl-wrap"><table className="tbl">
           <thead><tr><th>{t.member}</th><th>{t.role}</th><th className="dk">{t.status}</th></tr></thead>
           <tbody><tr>
-            <td><div className="row g3"><span className="avatar">{initials(me.user.name, (me.user.phone || '??').slice(-2))}</span><div className="col g0 minw0"><p className="fw5 trunc">{nm}</p><p className="t12 muted mono trunc">{fmtPhone(me.user.phone) || me.user.email}</p></div></div></td>
+            <td><div className="row g3"><Avatar src={me.user.avatar}>{initials(me.user.name, (me.user.phone || '??').slice(-2))}</Avatar><div className="col g0 minw0"><p className="fw5 trunc">{nm}</p><p className="t12 muted mono trunc">{fmtPhone(me.user.phone) || me.user.email}</p></div></div></td>
             <td><span className="badge b-acc">{t.rOwner}</span></td>
             <td className="dk"><span className="badge b-ok">{t.active}</span></td>
           </tr></tbody>

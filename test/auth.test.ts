@@ -101,7 +101,7 @@ describe('Telegram: OpenID Connect', () => {
   it('id_token: подпись по JWKS, iss, aud, exp, nonce, числовой id', async () => {
     const p = { clientId: TG_ID, nonce: 'n1', now: now() };
     const ok = await verifyTelegramIdToken(jwksFetch, await idToken(tgClaims()), p);
-    expect(ok).toEqual({ id: '777', name: 'Азиз Каримов', username: 'aziz_uz' });
+    expect(ok).toEqual({ id: '777', name: 'Азиз Каримов', username: 'aziz_uz', picture: null });
     // nonce, которого Telegram не вернул, не ошибка; а чужой — ошибка
     expect((await verifyTelegramIdToken(jwksFetch, await idToken(tgClaims({ nonce: undefined })), p)).id).toBe('777');
     // id нет — берём числовой sub
@@ -158,7 +158,7 @@ describe('Google: id_token', () => {
   it('проверяет подпись по JWKS, iss, aud, exp и nonce', async () => {
     const p = { clientId: CLIENT_ID, nonce: 'n1', now: now() };
     const ok = await verifyGoogleIdToken(jwksFetch, await idToken(goodClaims()), p);
-    expect(ok).toEqual({ sub: 'g-111', email: 'dilnoza@example.uz', emailVerified: true, name: 'Дилноза' });
+    expect(ok).toEqual({ sub: 'g-111', email: 'dilnoza@example.uz', emailVerified: true, name: 'Дилноза', picture: null });
     const unverified = await verifyGoogleIdToken(jwksFetch, await idToken(goodClaims({ email_verified: false })), p);
     expect(unverified.emailVerified).toBe(false);
     const fails: [string, Record<string, unknown>, CryptoKey?, string?][] = [

@@ -5,6 +5,7 @@ import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '..
 import { hashPassword, newId, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
 import { CONSENT_VERSION } from '../lib/identity';
+import { avatarPath } from '../lib/avatar';
 import { hasMfa, startMfa } from '../lib/mfa';
 import { rateLimit } from '../lib/ratelimit';
 import { monthStart, nowSec } from '../lib/time';
@@ -43,7 +44,7 @@ export async function usage(db: DB, userId: string) {
 export async function meJson(db: DB, u: User) {
   const plan = effectivePlan(u);
   return {
-    user: { id: u.id, phone: u.phone, email: u.email, name: u.name, company: u.company, lang: u.lang, isAdmin: u.isAdmin, createdAt: u.createdAt, plan, planUntil: u.planUntil, hasPassword: u.passwordHash !== null },
+    user: { id: u.id, phone: u.phone, email: u.email, name: u.name, company: u.company, lang: u.lang, isAdmin: u.isAdmin, createdAt: u.createdAt, plan, planUntil: u.planUntil, hasPassword: u.passwordHash !== null, avatar: avatarPath(u) },
     limits: limitsForJson(PLANS[plan].limits),
     usage: await usage(db, u.id),
   };
@@ -190,7 +191,7 @@ account.delete('/me', async (c) => {
   const hasSubs = await db.select({ id: subscriptions.id }).from(subscriptions).where(eq(subscriptions.userId, u.id)).limit(1).get();
   if (hasInvoices || hasSubs) {
     await db.update(subscriptions).set({ status: 'cancelled' }).where(and(eq(subscriptions.userId, u.id), eq(subscriptions.status, 'active')));
-    await db.update(users).set({ phone: null, email: null, name: '', company: '', passwordHash: null, isAdmin: false, plan: 'free', planUntil: null }).where(eq(users.id, u.id));
+    await db.update(users).set({ phone: null, email: null, name: '', company: '', passwordHash: null, avatarUrl: null, isAdmin: false, plan: 'free', planUntil: null }).where(eq(users.id, u.id));
   } else {
     await db.delete(users).where(eq(users.id, u.id));
   }

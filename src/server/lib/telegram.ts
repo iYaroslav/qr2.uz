@@ -9,7 +9,7 @@ export const TELEGRAM_AUTH_URL = 'https://oauth.telegram.org/auth';
 export const TELEGRAM_TOKEN_URL = 'https://oauth.telegram.org/token';
 export const TELEGRAM_JWKS_URL = 'https://oauth.telegram.org/.well-known/jwks.json';
 
-export interface TelegramClaims { id: string; name: string; username: string }
+export interface TelegramClaims { id: string; name: string; username: string; picture: string | null }
 
 /** Телефон (scope phone) не запрашиваем: он нужен не для входа, а лишь расширяет персональные данные. */
 export function telegramAuthUrl(p: { clientId: string; redirectUri: string; state: string; challenge: string; nonce: string }): string {
@@ -81,5 +81,5 @@ export async function verifyTelegramIdToken(fetchFn: typeof fetch, idToken: stri
   if (typeof id !== 'string' || !/^\d{1,20}$/.test(id)) throw new IdTokenError('sub');
   const s = (v: unknown) => (typeof v === 'string' ? v : '');
   const name = (s(claims.name) || [s(claims.given_name), s(claims.family_name)].filter(Boolean).join(' ')).slice(0, 80);
-  return { id, name, username: s(claims.preferred_username).slice(0, 64) };
+  return { id, name, username: s(claims.preferred_username).slice(0, 64), picture: s(claims.picture) || null };
 }

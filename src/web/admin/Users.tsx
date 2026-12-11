@@ -5,6 +5,8 @@ import { Link, useSearchParams } from 'react-router';
 import { fmtAgo, fmtDate, fmtNum, fmtPhone } from '../lib/format';
 import { toast } from '../lib/toast';
 import { I } from '../components/ui';
+import { Avatar } from '../components/Avatar';
+import { initials } from '../pages/account-common';
 import { admErr, FLAG_RU, PLAN_RU, PROVIDER_RU, SEG, SEG_ORDER, useAdm, userName, type UsersPage } from './api';
 import { ErrorCard, FlagBadges, SegBadge } from './kit';
 
@@ -109,9 +111,9 @@ export default function Users() {
                 <tbody>
                   {rows.map((u) => (
                     <tr key={u.id}>
-                      <td style={{ maxWidth: 280 }}><Link to={`/users/${u.id}`} className="col g0 minw0 adm-ulink">
+                      <td style={{ maxWidth: 280 }}><Link to={`/users/${u.id}`} className="row g3 minw0 adm-ulink"><Avatar src={u.avatar}>{initials(u.name, (u.phone || u.email || '?').slice(-2).toUpperCase())}</Avatar><span className="col g0 minw0">
                         <span className="row g2 fw5"><span className="trunc">{userName(u)}</span>{u.blocked && <span className="badge b-err">заблокирован</span>}{u.isAdmin && <span className="badge b-out">админ</span>}</span>
-                        <span className="t12 muted mono trunc">{[u.name && u.phone ? fmtPhone(u.phone) : '', u.email, u.company].filter(Boolean).join(' · ')}</span></Link></td>
+                        <span className="t12 muted mono trunc">{[u.name && u.phone ? fmtPhone(u.phone) : '', u.email, u.company].filter(Boolean).join(' · ')}</span></span></Link></td>
                       <td className="nowrap"><span className={'badge ' + (u.plan === 'free' ? 'b-out' : 'b-ok')}>{PLAN_RU[u.plan]}</span>{u.planUntil && u.plan !== 'free' ? <span className="t12 muted"> до {fmtDate(u.planUntil)}</span> : null}</td>
                       <td><div className="row g1 wrap"><SegBadge s={u.segment} /><FlagBadges f={u.flags} /></div></td>
                       <td className="dk-lg t12 muted">{u.providers.map((p) => PROVIDER_RU[p] ?? p).join(', ')}</td>

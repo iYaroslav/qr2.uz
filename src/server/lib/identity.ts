@@ -5,12 +5,13 @@ import { authIdentities, users } from '../db/schema';
 import { ApiError } from '../http';
 import { newId } from './crypto';
 import { nowSec } from './time';
+import { safeAvatarUrl, saveAvatar } from './avatar';
 import type { DB } from '../deps';
 
 export type Provider = 'phone' | 'google' | 'telegram' | 'email';
 
 /** Способ входа, подтверждённый провайдером. email — только подтверждённый адрес (иначе null). */
-export interface ExtIdentity { provider: Exclude<Provider, 'phone'>; subject: string; email: string | null; label: string; name: string }
+export interface ExtIdentity { provider: Exclude<Provider, 'phone'>; subject: string; email: string | null; label: string; name: string; picture?: string | null }
 
 export type LoginResult = { kind: 'ok'; userId: string; created: boolean } | { kind: 'pending' };
 
@@ -47,19 +48,21 @@ export async function loginWithIdentity(db: DB, ext: ExtIdentity, opts: { consen
   const found = await findIdentity(db, ext.provider, ext.subject);
   if (found) {
     if (found.label !== ext.label || found.email !== ext.email) await db.update(authIdentities).set({ label: ext.label, email: ext.email }).where(eq(authIdentities.id, found.id));
+    await saveAvatar(db, found.userId, ext.picture);
     return { kind: 'ok', userId: found.userId, created: false };
   }
   if (ext.email) {
     const userId = await userByVerifiedEmail(db, ext.email);
     if (userId) {
       await addIdentity(db, userId, ext);
+      await saveAvatar(db, userId, ext.picture);
       return { kind: 'ok', userId, created: false };
     }
   }
   if (!opts.consent) return { kind: 'pending' };
   const now = nowSec();
   const userId = newId();
-  await db.insert(users).values({ id: userId, name: ext.name, lang: opts.lang, consentVersion: CONSENT_VERSION, consentAt: now, createdAt: now });
+  await db.insert(users).values({ id: userId, name: ext.name, lang: opts.lang, consentVersion: CONSENT_VERSION, consentAt: now, createdAt: now, avatarUrl: safeAvatarUrl(ext.picture) });
   await addIdentity(db, userId, ext);
   return { kind: 'ok', userId, created: true };
 }
@@ -69,9 +72,11 @@ export async function linkIdentity(db: DB, userId: string, ext: ExtIdentity): Pr
   const found = await findIdentity(db, ext.provider, ext.subject);
   if (found) {
     if (found.userId !== userId) throw new ApiError(409, 'identity_taken');
+    await saveAvatar(db, userId, ext.picture);
     return;
   }
   await addIdentity(db, userId, ext);
+  await saveAvatar(db, userId, ext.picture);
 }
 
 export async function listIdentities(db: DB, userId: string) {

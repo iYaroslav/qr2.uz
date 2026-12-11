@@ -106,7 +106,7 @@ auth.get('/auth/google/callback', async (c) => {
     await rateLimit(c.env, 'oauth-ip', c.env.clientIp(c.req.raw), 30, 900);
     const idToken = await exchangeGoogleCode(c.env.fetch, { clientId: g.clientId, clientSecret: g.clientSecret, redirectUri: googleRedirectUri(c), code, verifier: st.verifier });
     const claims = await verifyGoogleIdToken(c.env.fetch, idToken, { clientId: g.clientId, nonce: st.nonce, now: nowSec() });
-    const ext: ExtIdentity = { provider: 'google', subject: claims.sub, email: claims.emailVerified ? claims.email : null, label: claims.email ?? claims.name, name: claims.name };
+    const ext: ExtIdentity = { provider: 'google', subject: claims.sub, email: claims.emailVerified ? claims.email : null, label: claims.email ?? claims.name, name: claims.name, picture: claims.picture };
     if (link && st.link !== c.get('user')?.id) return c.redirect(errorUrl('google', 'unauthorized', true, next));
     return c.redirect(outcomeUrl('google', await finish(c, ext, { consent: st.consent, lang: st.lang, next, link: st.link })));
   } catch (e) {
@@ -145,7 +145,7 @@ auth.get('/auth/telegram/callback', async (c) => {
     await rateLimit(c.env, 'oauth-ip', c.env.clientIp(c.req.raw), 30, 900);
     const idToken = await exchangeTelegramCode(c.env.fetch, { clientId: tg.clientId, clientSecret: tg.clientSecret, redirectUri: telegramRedirectUri(c), code, verifier: st.verifier });
     const u = await verifyTelegramIdToken(c.env.fetch, idToken, { clientId: tg.clientId, nonce: st.nonce, now: nowSec() });
-    const ext: ExtIdentity = { provider: 'telegram', subject: u.id, email: null, label: u.username ? '@' + u.username : u.name || u.id, name: u.name };
+    const ext: ExtIdentity = { provider: 'telegram', subject: u.id, email: null, label: u.username ? '@' + u.username : u.name || u.id, name: u.name, picture: u.picture };
     if (link && st.link !== c.get('user')?.id) return c.redirect(errorUrl('telegram', 'unauthorized', true, next));
     return c.redirect(outcomeUrl('telegram', await finish(c, ext, { consent: st.consent, lang: st.lang, next, link: st.link })));
   } catch (e) {
