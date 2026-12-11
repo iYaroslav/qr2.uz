@@ -291,6 +291,7 @@ const NAV: [string, string, string, string][] = [
   ['events', '/events', 'history', 'Что делают'],
   ['reports', '/reports', 'ban', 'Жалобы'],
   ['audit', '/audit', 'list-check', 'Журнал'],
+  ['settings', '/settings', 'settings', 'Настройки'],
 ];
 
 function activeKey(path: string): string {
@@ -312,19 +313,14 @@ function Shell({ s }: { s: Session }) {
               <Link key={k} to={href} className={'nav-item' + (k === active ? ' is-on' : '')} aria-current={k === active ? 'page' : undefined} title={label}><I n={icon} s={20} /><span className="nl">{label}</span></Link>
             ))}
           </nav>
-          <div className="col g2 sb-extra" style={{ marginTop: 'auto' }}>
-            <div className="panel col g1 t12"><span className="muted">2FA подтверждена до</span><span className="fw5 tnum">{s.mfaUntil ? fmtDateTime(s.mfaUntil) : '—'}</span>
-              {s.backupLeft !== null && <span className={s.backupLeft <= 3 ? 'err' : 'muted'}>Резервных кодов: {s.backupLeft}</span>}</div>
-          </div>
         </aside>
         <div className="main">
           <header className="topbar">
             <Link to="/" className="mb adm-home"><AdminMark /></Link>
             <span className="dk muted t12">Панель владельца QR2.uz</span>
             <div className="row g2 mla">
-              <ThemeSeg />
               <Menu width={260} trigger={<button type="button" className="btn btn-ghost btn-sm tap" aria-label="Профиль"><span className="avatar"><I n="shield" /></span><I n="chev-d" s={12} className="dk muted" /></button>}>
-                <div className="col g1 p3"><p className="fw6">{userName(s.user)}</p><p className="t12 muted">Сессия админки — 12 часов</p></div>
+                <div className="col g1 p3"><p className="fw6">{userName(s.user)}</p><p className="t12 muted">Выход после суток без активности</p></div>
                 <MenuSep />
                 <MenuItem className="menu-item" onSelect={() => regenCodes()}><I n="key" />Новые резервные коды</MenuItem>
                 <MenuItem className="menu-item danger" onSelect={() => { void logout(); }}><I n="logout" />Выйти</MenuItem>
@@ -339,6 +335,7 @@ function Shell({ s }: { s: Session }) {
               <Route path="/events" element={<Events />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/audit" element={<Audit />} />
+              <Route path="/settings" element={<AdminSettings s={s} />} />
               <Route path="*" element={<main className="content"><div className="card empty"><p className="t16 fw6">Раздел не найден</p><Link to="/" className="btn btn-outline">К сводке</Link></div></main>} />
             </Routes>
           </Suspense>
@@ -353,6 +350,25 @@ function Shell({ s }: { s: Session }) {
       </div>
       <RegenDialogHost />
     </div>
+  );
+}
+
+function AdminSettings({ s }: { s: Session }) {
+  return (
+    <main className="content col g4">
+      <h1 className="t20 fw7">Настройки</h1>
+      <section className="card"><div className="card-b col g3">
+        <div className="col g1"><h2 className="t16 fw6">Тема</h2><p className="t12 muted">Хранится на этом устройстве.</p></div>
+        <div><ThemeSeg /></div>
+      </div></section>
+      <section className="card"><div className="card-b col g2">
+        <h2 className="t16 fw6">Безопасность</h2>
+        <div className="col g1 t12"><span className="muted">2FA подтверждена до</span><span className="fw5 tnum">{s.mfaUntil ? fmtDateTime(s.mfaUntil) : '—'}</span></div>
+        {s.backupLeft !== null && <p className={'t12 ' + (s.backupLeft <= 3 ? 'err' : 'muted')}>Резервных кодов: {s.backupLeft}</p>}
+        <p className="t12 muted">Выход после суток без активности.</p>
+        <div><button type="button" className="btn btn-outline btn-sm" onClick={() => regenCodes()}><I n="key" />Новые резервные коды</button></div>
+      </div></section>
+    </main>
   );
 }
 
