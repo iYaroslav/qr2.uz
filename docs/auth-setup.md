@@ -37,6 +37,7 @@ node scripts/wrangler.mjs secret put ИМЯ_СЕКРЕТА
 1. В Telegram откройте **@BotFather** → `/newbot` → имя `QR2.uz` → username бота, например `qr2uz_bot` (оканчивается на `bot`). Если бот уже есть — используйте его.
 2. **@BotFather → ваш бот → Bot Settings → Login Widget** (в Mini App BotFather: бот → Login Widget). Подпись токена — RS256 (по умолчанию). Скопируйте **Client ID** (он же id бота; публичный, уже указан в `wrangler.toml` как `TELEGRAM_CLIENT_ID`) и **Client Secret**.
 3. В списке разрешённых адресов (Redirect URI) добавьте `https://qr2.uz/api/auth/telegram/callback`. Для входа по ссылке без виджета Trusted Origin (`https://qr2.uz`) не обязателен, но его можно добавить.
+   **Второй Redirect URI — для входа в админку:** `https://root.qr2.uz/api/admin/auth/telegram/callback` (тот же бот и секрет; без него кнопка «Войти через Telegram» на root.qr2.uz вернёт ошибку). Войти так сможет только существующий админ с привязанным Telegram (`node scripts/make-admin.mjs --list-telegram --remote`, `tg:<id>`); после входа всё равно запрашивается 2FA.
 4. Секрет (никому не пересылайте и не коммитьте):
    ```bash
    node scripts/wrangler.mjs secret put TELEGRAM_CLIENT_SECRET

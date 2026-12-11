@@ -1,6 +1,8 @@
 // Админка: только на хосте ADMIN_HOST (root.qr2.uz), своя сессия (12 ч) и обязательная 2FA (TOTP).
 //
 // Вход:   POST /api/admin/auth/login {phone, password} — только у кого users.is_admin (иначе как неверный пароль).
+//         Через Telegram: GET /api/admin/auth/telegram/start → oauth.telegram.org → GET /api/admin/auth/telegram/callback
+//         (только существующий админ с привязанным Telegram; пользователей не создаёт) → тот же шаг 2FA, что и после пароля.
 // 2FA:    GET /api/admin/session → state: setup | verify | ok.
 //         setup:  POST /api/admin/2fa/setup → {secret, otpauth}; POST /api/admin/2fa/confirm {code} → 10 резервных кодов (один раз).
 //         verify: POST /api/admin/2fa/verify {code} — код из приложения или резервный.
@@ -13,8 +15,11 @@ import {
   adminAudit, adminBackupCodes, adminTotp, authIdentities, bioPages, clicks, invoices, links, reports, sessions, subscriptions, userEvents, userSegments, users,
 } from '../db/schema';
 import { ApiError, readJson, requireUser, str, type AppEnv, type C, type User } from '../http';
-import { hmac, newId, verifyPassword } from '../lib/crypto';
+import { hmac, newId, randomToken, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
+import { pkceChallenge } from '../lib/google';
+import { exchangeTelegramCode, telegramAuthUrl, verifyTelegramIdToken } from '../lib/telegram';
+import { clearSignedCookie, readSignedCookie, setSignedCookie } from '../lib/signed';
 import { rateLimit } from '../lib/ratelimit';
 import { addDays, dayStart, nowSec, tashkentDay } from '../lib/time';
 import { base32Encode, otpauthUrl, verifyTotp } from '../lib/totp';
@@ -139,7 +144,7 @@ function sessionAdmin(c: C): User {
 
 // ── Доступ ────────────────────────────────────────────────────
 // Без подтверждённой 2FA открыты только вход, состояние сессии и шаги 2FA.
-const OPEN_PATHS = new Set(['/api/admin/auth/login', '/api/admin/auth/logout', '/api/admin/session', '/api/admin/2fa/setup', '/api/admin/2fa/confirm', '/api/admin/2fa/verify']);
+const OPEN_PATHS = new Set(['/api/admin/auth/config', '/api/admin/auth/telegram/start', '/api/admin/auth/telegram/callback', '/api/admin/auth/login', '/api/admin/auth/logout', '/api/admin/session', '/api/admin/2fa/setup', '/api/admin/2fa/confirm', '/api/admin/2fa/verify']);
 
 r.use('/admin/*', async (c, next) => {
   if (!OPEN_PATHS.has(c.req.path)) {
@@ -169,6 +174,62 @@ r.post('/admin/auth/login', async (c) => {
   await audit(c.env.db, u.id, 'admin.login', { type: 'admin', id: u.id });
   const t = await totpOf(c.env.db, u.id);
   return c.json({ state: t && t.confirmedAt !== null ? 'verify' : 'setup' });
+});
+
+// ── Вход через Telegram (OpenID Connect) ──────────────────────
+// state/PKCE — подписанная cookie только этого хоста (без Domain), Lax (нужна при возврате с oauth.telegram.org), 10 минут.
+const TG_COOKIE = 'qr2_admin_oauth';
+const TG_COOKIE_PATH = '/api/admin/auth';
+const TG_TTL = 600;
+const adminTelegramRedirectUri = (c: C) => `${c.env.secureCookies ? 'https' : 'http'}://${c.env.adminHost}/api/admin/auth/telegram/callback`;
+/** Куда вернуть браузер при неудаче: на экран входа с кодом ошибки (одинаковым для «нет такого», «не админ», «заблокирован»). */
+const tgFail = (c: C, code: string) => c.redirect(`/?tg_error=${encodeURIComponent(code)}`);
+
+r.get('/admin/auth/config', (c) => c.json({ telegram: !!c.env.authProviders.telegram }));
+
+r.get('/admin/auth/telegram/start', async (c) => {
+  const tg = c.env.authProviders.telegram;
+  if (!tg) return tgFail(c, 'provider_disabled');
+  try {
+    await rateLimit(c.env, 'admin-login-ip', c.env.clientIp(c.req.raw), 10, 900);
+  } catch (e) {
+    if (e instanceof ApiError) return tgFail(c, e.code);
+    throw e;
+  }
+  const state = randomToken(16), verifier = randomToken(32), nonce = randomToken(16);
+  await setSignedCookie(c, TG_COOKIE, { p: 'admin-telegram', state, verifier, nonce }, TG_TTL, TG_COOKIE_PATH);
+  return c.redirect(telegramAuthUrl({ clientId: tg.clientId, redirectUri: adminTelegramRedirectUri(c), state, challenge: await pkceChallenge(verifier), nonce }));
+});
+
+r.get('/admin/auth/telegram/callback', async (c) => {
+  const st = await readSignedCookie<{ p?: string; state?: string; verifier?: string; nonce?: string }>(c, TG_COOKIE);
+  clearSignedCookie(c, TG_COOKIE, TG_COOKIE_PATH);
+  const tg = c.env.authProviders.telegram;
+  if (!tg) return tgFail(c, 'provider_disabled');
+  if (!st || st.p !== 'admin-telegram' || !st.state || st.state !== c.req.query('state') || !st.verifier || !st.nonce) return tgFail(c, 'state_invalid');
+  if (c.req.query('error')) return tgFail(c, 'cancelled');
+  const code = c.req.query('code');
+  if (!code) return tgFail(c, 'state_invalid');
+  try {
+    await rateLimit(c.env, 'admin-login-ip', c.env.clientIp(c.req.raw), 10, 900);
+    const idToken = await exchangeTelegramCode(c.env.fetch, { clientId: tg.clientId, clientSecret: tg.clientSecret, redirectUri: adminTelegramRedirectUri(c), code, verifier: st.verifier });
+    const claims = await verifyTelegramIdToken(c.env.fetch, idToken, { clientId: tg.clientId, nonce: st.nonce, now: nowSec() });
+    await rateLimit(c.env, 'admin-login-tg', claims.id, 5, 900);
+    const row = await c.env.db.select({ user: users }).from(authIdentities)
+      .innerJoin(users, eq(users.id, authIdentities.userId))
+      .where(and(eq(authIdentities.provider, 'telegram'), eq(authIdentities.subject, claims.id))).get();
+    const u = row?.user;
+    // нет аккаунта, не админ, заблокирован — неотличимы; пользователей отсюда не создаём
+    if (!u || !u.isAdmin || u.blockedAt !== null) return tgFail(c, 'bad_credentials');
+    await createSession(c, u.id);
+    await audit(c.env.db, u.id, 'admin.login', { type: 'admin', id: u.id }, null, { method: 'telegram' });
+    // дальше — тот же шлюз 2FA, что и после пароля (setup / verify определяет GET /api/admin/session)
+    return c.redirect('/');
+  } catch (e) {
+    if (e instanceof ApiError) return tgFail(c, e.code === 'rate_limited' ? 'rate_limited' : 'bad_credentials');
+    console.error('admin telegram callback failed', e);
+    return tgFail(c, 'telegram_invalid');
+  }
 });
 
 r.post('/admin/auth/logout', async (c) => {

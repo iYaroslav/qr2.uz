@@ -7,10 +7,10 @@ import type { C } from '../http';
 
 const PATH = '/api/auth';
 
-export async function setSignedCookie(c: C, name: string, payload: Record<string, unknown>, ttl: number): Promise<void> {
+export async function setSignedCookie(c: C, name: string, payload: Record<string, unknown>, ttl: number, path = PATH): Promise<void> {
   const body = b64url(new TextEncoder().encode(JSON.stringify({ ...payload, exp: nowSec() + ttl })));
   const sig = await hmac(c.env.hashSecret, `cookie:${name}|${body}`);
-  setCookie(c, name, `${body}.${sig}`, { httpOnly: true, secure: c.env.secureCookies, sameSite: 'Lax', path: PATH, maxAge: ttl });
+  setCookie(c, name, `${body}.${sig}`, { httpOnly: true, secure: c.env.secureCookies, sameSite: 'Lax', path, maxAge: ttl });
 }
 
 export async function readSignedCookie<T extends Record<string, unknown>>(c: C, name: string): Promise<T | null> {
@@ -34,8 +34,8 @@ export async function readSignedCookie<T extends Record<string, unknown>>(c: C, 
   }
 }
 
-export function clearSignedCookie(c: C, name: string): void {
-  deleteCookie(c, name, { path: PATH, secure: c.env.secureCookies });
+export function clearSignedCookie(c: C, name: string, path = PATH): void {
+  deleteCookie(c, name, { path, secure: c.env.secureCookies });
 }
 
 /** ?next= — только свой путь: «/…», не «//…», без «\» и пробельных/управляющих символов (браузер их выкидывает → «//»). */

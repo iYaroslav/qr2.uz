@@ -2,7 +2,7 @@
 // Оболочка — те же классы, что у кабинета (sidebar/topbar/bottom bar), с пометкой «Админ».
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router';
-import { PrefsProvider } from '../lib/prefs';
+import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { api, ApiErr } from '../lib/api';
 import { maskPhone, fmtDateTime } from '../lib/format';
 import { Toasts, toast } from '../lib/toast';
@@ -86,11 +86,41 @@ function Center({ children, wide }: { children: ReactNode; wide?: boolean }) {
 }
 
 // ── вход ──────────────────────────────────────────────────────
+const TG_TEXT = {
+  ru: {
+    button: 'Войти через Telegram', or: 'или',
+    errors: {
+      bad_credentials: 'Не удалось войти через Telegram.', state_invalid: 'Сессия входа устарела. Попробуйте ещё раз.', cancelled: 'Вход через Telegram отменён.',
+      rate_limited: 'Слишком много попыток. Подождите и повторите.', provider_disabled: 'Вход через Telegram недоступен.', telegram_invalid: 'Не удалось войти через Telegram.',
+    } as Record<string, string>,
+  },
+  uz: {
+    button: 'Telegram orqali kirish', or: 'yoki',
+    errors: {
+      bad_credentials: 'Telegram orqali kirib bo‘lmadi.', state_invalid: 'Kirish seansi eskirdi. Qayta urinib ko‘ring.', cancelled: 'Telegram orqali kirish bekor qilindi.',
+      rate_limited: 'Urinishlar juda ko‘p. Biroz kutib, qayta urinib ko‘ring.', provider_disabled: 'Telegram orqali kirish mavjud emas.', telegram_invalid: 'Telegram orqali kirib bo‘lmadi.',
+    } as Record<string, string>,
+  },
+};
+
 function Login({ onDone }: { onDone(): Promise<void> }) {
   const [phone, setPhone] = useState('+998 ');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [tg, setTg] = useState(false);
+  const { lang } = usePrefs();
+  const tx = TG_TEXT[lang];
+  useEffect(() => {
+    api.get<{ telegram: boolean }>('/admin/auth/config').then((r) => setTg(r.telegram), (x) => console.error('admin auth config', x));
+    // возврат с /api/admin/auth/telegram/callback с ошибкой: ?tg_error=…
+    const q = new URLSearchParams(window.location.search);
+    const code = q.get('tg_error');
+    if (code) {
+      toast(tx.errors[code] ?? tx.errors.telegram_invalid, { kind: 'err', ms: 5000 });
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -113,6 +143,12 @@ function Login({ onDone }: { onDone(): Promise<void> }) {
         <div className="field"><label className="label" htmlFor="apw">Пароль</label><input id="apw" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setErr(''); }} /></div>
         {err && <p className="ferr" role="alert"><I n="alert" s={12} />{err}</p>}
         <button type="submit" className="btn btn-primary w100" disabled={busy}>{busy && <I n="loader" className="spin" />}Войти</button>
+        {tg && (
+          <>
+            <div className="row g3"><span className="hr grow" /><span className="t12 muted">{tx.or}</span><span className="hr grow" /></div>
+            <button type="button" className="btn btn-outline w100" onClick={() => window.location.assign('/api/admin/auth/telegram/start')}><I n="send" />{tx.button}</button>
+          </>
+        )}
       </form>
     </Center>
   );
