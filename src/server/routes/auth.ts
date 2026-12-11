@@ -1,7 +1,7 @@
 // Вход через Google, Telegram и одноразовую ссылку на почту; способы входа в настройках.
 //
 // Google:   GET /api/auth/google/start?next&consent&link&lang → Google → GET /api/auth/google/callback → редирект на сайт.
-// Telegram: GET /api/auth/telegram/start?… → oauth.telegram.org → /auth/telegram#tgAuthResult=… (SPA) → POST /api/auth/telegram.
+// Telegram: GET /api/auth/telegram/start?… → oauth.telegram.org (OpenID Connect) → GET /api/auth/telegram/callback → редирект на сайт.
 // Почта:    POST /api/auth/email {email, consent, lang, next} → письмо со ссылкой /auth/email?token=… (SPA) → POST /api/auth/email/confirm.
 // Новый аккаунт без согласия на оферту — «незавершённая регистрация» (подписанная cookie qr2_pending):
 //           GET /api/auth/pending (что подтверждаем) → POST /api/auth/complete {consent: true}.
@@ -17,7 +17,7 @@ import { nowSec } from '../lib/time';
 import { clearSignedCookie, readSignedCookie, safeNext, setSignedCookie } from '../lib/signed';
 import { EMAIL_RE, linkIdentity, listIdentities, loginWithIdentity, unlinkIdentity, type ExtIdentity } from '../lib/identity';
 import { exchangeGoogleCode, googleAuthUrl, pkceChallenge, verifyGoogleIdToken } from '../lib/google';
-import { telegramAuthUrl, verifyTelegramAuth } from '../lib/telegram';
+import { exchangeTelegramCode, telegramAuthUrl, verifyTelegramIdToken } from '../lib/telegram';
 import { magicLinkEmail } from '../lib/mail-templates';
 
 const OAUTH_COOKIE = 'qr2_oauth';
@@ -109,31 +109,43 @@ auth.get('/auth/google/callback', async (c) => {
   }
 });
 
-// ── Telegram ──────────────────────────────────────────────────
+// ── Telegram (OpenID Connect) ─────────────────────────────────
+const telegramRedirectUri = (c: C) => `${c.env.publicOrigin}/api/auth/telegram/callback`;
+
 auth.get('/auth/telegram/start', async (c) => {
   const tg = c.env.authProviders.telegram;
   const p = startParams(c);
   if (!tg) return c.redirect(errorUrl('telegram', 'provider_disabled', p.wantsLink, p.next));
   if (p.wantsLink && !p.link) return c.redirect('/login?next=' + encodeURIComponent(SETTINGS));
-  await setSignedCookie(c, OAUTH_COOKIE, { p: 'telegram', next: p.next, consent: p.consent, link: p.link, lang: p.lang } satisfies OAuthState, OAUTH_TTL);
-  return c.redirect(telegramAuthUrl(tg.botToken, c.env.publicOrigin, `${c.env.publicOrigin}/auth/telegram`));
+  const state = randomToken(16), verifier = randomToken(32), nonce = randomToken(16);
+  await setSignedCookie(c, OAUTH_COOKIE, { p: 'telegram', state, verifier, nonce, next: p.next, consent: p.consent, link: p.link, lang: p.lang } satisfies OAuthState, OAUTH_TTL);
+  return c.redirect(telegramAuthUrl({ clientId: tg.clientId, redirectUri: telegramRedirectUri(c), state, challenge: await pkceChallenge(verifier), nonce }));
 });
 
-/** Данные от Telegram (из #tgAuthResult) проверяются по hash; принимаются только в браузере, начавшем вход (state-cookie). */
-auth.post('/auth/telegram', async (c) => {
-  const tg = c.env.authProviders.telegram;
-  if (!tg) throw new ApiError(503, 'provider_disabled');
-  const b = await readJson(c);
-  await rateLimit(c.env, 'oauth-ip', c.env.clientIp(c.req.raw), 30, 900);
+auth.get('/auth/telegram/callback', async (c) => {
   const st = await readSignedCookie<OAuthState & Record<string, unknown>>(c, OAUTH_COOKIE);
-  if (!st || st.p !== 'telegram') throw new ApiError(400, 'state_invalid');
-  const u = await verifyTelegramAuth(tg.botToken, b.data, nowSec());
-  if (!u) throw new ApiError(401, 'telegram_invalid');
   clearSignedCookie(c, OAUTH_COOKIE);
-  if (st.link && st.link !== c.get('user')?.id) throw new ApiError(401, 'unauthorized');
-  const name = [u.firstName, u.lastName].filter(Boolean).join(' ').slice(0, 80);
-  const ext: ExtIdentity = { provider: 'telegram', subject: u.id, email: null, label: u.username ? '@' + u.username : name || u.id, name };
-  return c.json(await finish(c, ext, { consent: st.consent, lang: st.lang, next: st.next, link: st.link }));
+  const tg = c.env.authProviders.telegram;
+  const next = st?.next ?? '/app';
+  const link = !!st?.link;
+  if (!tg) return c.redirect(errorUrl('telegram', 'provider_disabled', link, next));
+  // CSRF: state из запроса должен совпасть с подписанной cookie этого браузера
+  if (!st || st.p !== 'telegram' || !st.state || st.state !== c.req.query('state') || !st.verifier || !st.nonce) return c.redirect(errorUrl('telegram', 'state_invalid', link, next));
+  if (c.req.query('error')) return c.redirect(errorUrl('telegram', 'cancelled', link, next));
+  const code = c.req.query('code');
+  if (!code) return c.redirect(errorUrl('telegram', 'state_invalid', link, next));
+  try {
+    await rateLimit(c.env, 'oauth-ip', c.env.clientIp(c.req.raw), 30, 900);
+    const idToken = await exchangeTelegramCode(c.env.fetch, { clientId: tg.clientId, clientSecret: tg.clientSecret, redirectUri: telegramRedirectUri(c), code, verifier: st.verifier });
+    const u = await verifyTelegramIdToken(c.env.fetch, idToken, { clientId: tg.clientId, nonce: st.nonce, now: nowSec() });
+    const ext: ExtIdentity = { provider: 'telegram', subject: u.id, email: null, label: u.username ? '@' + u.username : u.name || u.id, name: u.name };
+    if (link && st.link !== c.get('user')?.id) return c.redirect(errorUrl('telegram', 'unauthorized', true, next));
+    return c.redirect(outcomeUrl('telegram', await finish(c, ext, { consent: st.consent, lang: st.lang, next, link: st.link })));
+  } catch (e) {
+    if (e instanceof ApiError) return c.redirect(errorUrl('telegram', e.code, link, next));
+    console.error('telegram callback failed', e);
+    return c.redirect(errorUrl('telegram', 'telegram_invalid', link, next));
+  }
 });
 
 // ── Ссылка на почту ───────────────────────────────────────────

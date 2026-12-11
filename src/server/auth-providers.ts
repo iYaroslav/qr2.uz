@@ -1,13 +1,13 @@
 // Внешние способы входа и отправка писем. Включаются секретами (worker.ts); без ключей провайдер = null,
 // /api/config отдаёт false и кнопка в UI неактивна.
 // SMS (Eskiz / Playmobile): SMS_PROVIDER + SMS_LOGIN + SMS_PASSWORD — ещё не подключено.
-// Telegram Login: TELEGRAM_BOT_TOKEN + TELEGRAM_BOT_NAME; Google: GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET;
+// Telegram Login: TELEGRAM_CLIENT_ID + TELEGRAM_CLIENT_SECRET; Google: GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET;
 // письма (ссылка входа на почту): RESEND_API_KEY.
 export interface SmsSender { send(phone: string, text: string): Promise<void> }
 
 export interface AuthProviders {
   sms: SmsSender | null;
-  telegram: { botName: string; botToken: string } | null;
+  telegram: { clientId: string; clientSecret: string } | null;
   google: { clientId: string; clientSecret: string } | null;
 }
 

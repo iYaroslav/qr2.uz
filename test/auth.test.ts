@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { harness } from './harness';
 import { authIdentities, emailTokens, users } from '../src/server/db/schema';
-import { telegramHash, verifyTelegramAuth } from '../src/server/lib/telegram';
+import { TELEGRAM_JWKS_URL, TELEGRAM_TOKEN_URL, verifyTelegramIdToken } from '../src/server/lib/telegram';
 import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, verifyGoogleIdToken } from '../src/server/lib/google';
 import { b64url } from '../src/server/lib/crypto';
 import { safeNext } from '../src/server/lib/signed';
 
-const BOT = '123456:TEST-bot-token';
+const TG_ID = '9025793269';
 const CLIENT_ID = 'client-1.apps.googleusercontent.com';
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -25,7 +25,7 @@ async function idToken(claims: Record<string, unknown>, key: CryptoKey = keyPair
 }
 const goodClaims = (o: Record<string, unknown> = {}) => ({ iss: 'https://accounts.google.com', aud: CLIENT_ID, sub: 'g-111', email: 'Dilnoza@Example.uz', email_verified: true, name: 'Дилноза', nonce: 'n1', exp: now() + 600, iat: now(), ...o });
 const jwksFetch = (async (url: string) => {
-  if (url === GOOGLE_JWKS_URL) return Response.json({ keys: [pubJwk] });
+  if (url === GOOGLE_JWKS_URL || url === TELEGRAM_JWKS_URL) return Response.json({ keys: [pubJwk] });
   throw new Error('unexpected ' + url);
 }) as unknown as typeof fetch;
 
@@ -58,9 +58,34 @@ function googleHarness() {
   return { h, googleLogin };
 }
 
-async function tgData(o: Record<string, string> = {}) {
-  const d: Record<string, string> = { id: '777', first_name: 'Азиз', username: 'aziz_uz', auth_date: String(now()), ...o };
-  return { ...d, hash: await telegramHash(BOT, d) };
+const tgClaims = (o: Record<string, unknown> = {}) => ({ iss: 'https://oauth.telegram.org', aud: TG_ID, sub: 'opaque-1', id: 777, name: 'Азиз Каримов', preferred_username: 'aziz_uz', nonce: 'n1', exp: now() + 600, iat: now(), ...o });
+
+function telegramHarness() {
+  const h = harness();
+  h.deps.authProviders.telegram = { clientId: TG_ID, clientSecret: 'tg-secret' };
+  let claims: Record<string, unknown> = {};
+  h.setFetch(async (url, init) => {
+    if (url === TELEGRAM_JWKS_URL) return Response.json({ keys: [pubJwk] });
+    if (url === TELEGRAM_TOKEN_URL) {
+      const form = new URLSearchParams(String(init?.body));
+      expect(form.get('code_verifier')).toMatch(/^[\w-]{43}$/);
+      expect(form.get('redirect_uri')).toBe('https://qr2.uz/api/auth/telegram/callback');
+      expect((init?.headers as Record<string, string>).authorization).toBe(`Basic ${btoa(`${TG_ID}:tg-secret`)}`);
+      return Response.json({ id_token: await idToken(claims) });
+    }
+    throw new Error('unexpected fetch ' + url);
+  });
+  /** start → (Telegram) → callback; возвращает адрес редиректа. */
+  async function tgLogin(c: Record<string, unknown> = {}, query = '') {
+    const start = await h.req('GET', '/api/auth/telegram/start' + query);
+    expect(start.status).toBe(302);
+    const loc = new URL(start.headers.get('location')!);
+    claims = tgClaims({ nonce: loc.searchParams.get('nonce'), ...c });
+    const cb = await h.req('GET', `/api/auth/telegram/callback?code=abc&state=${loc.searchParams.get('state')}`);
+    expect(cb.status).toBe(302);
+    return cb.headers.get('location')!;
+  }
+  return { h, tgLogin };
 }
 
 /** Ссылка из последнего письма → токен. */
@@ -72,46 +97,58 @@ function lastToken(h: ReturnType<typeof harness>): string {
   return t;
 }
 
-describe('Telegram: проверка hash', () => {
-  it('принимает подписанные данные и отклоняет подделку и старые', async () => {
-    const ok = await verifyTelegramAuth(BOT, await tgData(), now());
-    expect(ok).toEqual({ id: '777', firstName: 'Азиз', lastName: '', username: 'aziz_uz' });
-    const d = await tgData();
-    expect(await verifyTelegramAuth(BOT, { ...d, id: '778' }, now())).toBeNull();
-    expect(await verifyTelegramAuth('999:other', d, now())).toBeNull();
-    expect(await verifyTelegramAuth(BOT, await tgData({ auth_date: String(now() - 86401) }), now())).toBeNull();
-    expect(await verifyTelegramAuth(BOT, { ...d, hash: undefined }, now())).toBeNull();
+describe('Telegram: OpenID Connect', () => {
+  it('id_token: подпись по JWKS, iss, aud, exp, nonce, числовой id', async () => {
+    const p = { clientId: TG_ID, nonce: 'n1', now: now() };
+    const ok = await verifyTelegramIdToken(jwksFetch, await idToken(tgClaims()), p);
+    expect(ok).toEqual({ id: '777', name: 'Азиз Каримов', username: 'aziz_uz' });
+    // nonce, которого Telegram не вернул, не ошибка; а чужой — ошибка
+    expect((await verifyTelegramIdToken(jwksFetch, await idToken(tgClaims({ nonce: undefined })), p)).id).toBe('777');
+    // id нет — берём числовой sub
+    expect((await verifyTelegramIdToken(jwksFetch, await idToken(tgClaims({ id: undefined, sub: '555' })), p)).id).toBe('555');
+    const fails: [string, Record<string, unknown>, CryptoKey?, string?][] = [
+      ['aud', tgClaims({ aud: '1' })],
+      ['iss', tgClaims({ iss: 'https://evil.example' })],
+      ['exp', tgClaims({ exp: now() - 3600 })],
+      ['nonce', tgClaims({ nonce: 'other' })],
+      ['sub', tgClaims({ id: 'abc', sub: 'abc' })],
+      ['signature', tgClaims(), otherPair.privateKey],
+      ['unknown kid', tgClaims(), keyPair.privateKey, 'nope'],
+    ];
+    for (const [why, claims, key, kid] of fails) await expect(verifyTelegramIdToken(jwksFetch, await idToken(claims, key, kid), p), why).rejects.toThrow(why);
   });
 
-  it('вход: без state-cookie — отказ; новый аккаунт — после согласия; повторный вход — тот же аккаунт', async () => {
-    const h = harness();
-    h.deps.authProviders.telegram = { botToken: BOT, botName: 'qr2uz_bot' };
-    const noState = await h.json('POST', '/api/auth/telegram', { data: await tgData() });
-    expect(noState.body.error).toBe('state_invalid');
-
+  it('вход: state из чужого браузера отклоняется; новый аккаунт — после согласия; повторный вход — тот же аккаунт', async () => {
+    const { h, tgLogin } = telegramHarness();
     const start = await h.req('GET', '/api/auth/telegram/start?next=/app/links');
     expect(start.status).toBe(302);
     const loc = new URL(start.headers.get('location')!);
-    expect(loc.host).toBe('oauth.telegram.org');
-    expect(loc.searchParams.get('bot_id')).toBe('123456');
-    expect(loc.searchParams.get('return_to')).toBe('https://qr2.uz/auth/telegram');
+    expect(loc.origin + loc.pathname).toBe('https://oauth.telegram.org/auth');
+    expect(loc.searchParams.get('client_id')).toBe(TG_ID);
+    expect(loc.searchParams.get('redirect_uri')).toBe('https://qr2.uz/api/auth/telegram/callback');
+    expect(loc.searchParams.get('code_challenge_method')).toBe('S256');
+    const state = loc.searchParams.get('state');
+    // без cookie и с чужим state
+    const noCookie = await h.req('GET', `/api/auth/telegram/callback?code=abc&state=${state}`, undefined, { cookie: '' });
+    expect(noCookie.headers.get('location')).toMatch(/^\/auth\/telegram\?error=state_invalid/);
+    await h.req('GET', '/api/auth/telegram/start');
+    const wrong = await h.req('GET', '/api/auth/telegram/callback?code=abc&state=forged');
+    expect(wrong.headers.get('location')).toMatch(/^\/auth\/telegram\?error=state_invalid/);
+    // id_token с чужим nonce — отказ
+    expect(await tgLogin({ nonce: 'evil' })).toMatch(/^\/auth\/telegram\?error=telegram_invalid/);
+    expect((await h.json('GET', '/api/me')).status).toBe(401);
 
-    const bad = await h.json('POST', '/api/auth/telegram', { data: { ...(await tgData()), first_name: 'Хакер' } });
-    expect(bad.body.error).toBe('telegram_invalid');
-    const r = await h.json('POST', '/api/auth/telegram', { data: await tgData() });
-    expect(r.body).toEqual({ result: 'pending', next: '/app/links' });
+    expect(await tgLogin({}, '?next=/app/links')).toBe('/auth/telegram?result=pending&next=%2Fapp%2Flinks');
     expect((await h.json('GET', '/api/me')).status).toBe(401);
     expect((await h.json('GET', '/api/auth/pending')).body).toMatchObject({ provider: 'telegram', label: '@aziz_uz' });
     expect((await h.json('POST', '/api/auth/complete', {})).body.error).toBe('consent_required');
     const done = await h.json('POST', '/api/auth/complete', { consent: true, lang: 'uz' });
     expect(done.body).toEqual({ result: 'new', next: '/app/links' });
     const me = await h.json('GET', '/api/me');
-    expect(me.body.user).toMatchObject({ name: 'Азиз', phone: null, lang: 'uz', hasPassword: false });
+    expect(me.body.user).toMatchObject({ name: 'Азиз Каримов', phone: null, lang: 'uz', hasPassword: false });
 
     h.logout();
-    await h.req('GET', '/api/auth/telegram/start');
-    const again = await h.json('POST', '/api/auth/telegram', { data: await tgData() });
-    expect(again.body.result).toBe('ok');
+    expect(await tgLogin({}, '?next=/app/links')).toBe('/app/links');
     expect((await h.json('GET', '/api/me')).body.user.id).toBe(me.body.user.id);
     expect(await h.deps.db.select().from(users).all()).toHaveLength(1);
   });
@@ -248,8 +285,7 @@ describe('связка аккаунтов', () => {
   });
 
   it('телефон + привязка почты и Telegram в настройках; чужой способ не привязать', async () => {
-    const h = harness();
-    h.deps.authProviders.telegram = { botToken: BOT, botName: 'qr2uz_bot' };
+    const { h, tgLogin } = telegramHarness();
     const me = await h.register();
     const r = await h.json('POST', '/api/me/identities/email', { email: 'Owner@Biz.uz' });
     expect(r.body).toEqual({ ok: true });
@@ -258,9 +294,7 @@ describe('связка аккаунтов', () => {
     expect((await h.json('POST', '/api/auth/email/confirm', { token: lastToken(h) })).body).toEqual({ result: 'linked', next: '/app/settings' });
     expect((await h.json('POST', '/api/me/identities/email', { email: 'owner@biz.uz' })).body.error).toBe('already_linked');
 
-    const start = await h.req('GET', '/api/auth/telegram/start?link=1');
-    expect(start.status).toBe(302);
-    expect((await h.json('POST', '/api/auth/telegram', { data: await tgData() })).body.result).toBe('linked');
+    expect(await tgLogin({}, '?link=1')).toBe('/app/settings?linked=telegram');
     const ids = (await h.json('GET', '/api/me/identities')).body.items as { provider: string; label: string }[];
     expect(ids.map((x) => x.provider)).toEqual(['phone', 'email', 'telegram']);
     expect(ids.find((x) => x.provider === 'telegram')!.label).toBe('@aziz_uz');
@@ -274,8 +308,7 @@ describe('связка аккаунтов', () => {
     // другой пользователь не может привязать тот же Telegram
     h.logout();
     await h.register('+998 91 000-00-01');
-    await h.req('GET', '/api/auth/telegram/start?link=1');
-    expect((await h.json('POST', '/api/auth/telegram', { data: await tgData() })).body.error).toBe('identity_taken');
+    expect(await tgLogin({}, '?link=1')).toBe('/app/settings?link_error=identity_taken');
   });
 
   it('нельзя отвязать последний способ; отвязка телефона выключает вход по паролю', async () => {

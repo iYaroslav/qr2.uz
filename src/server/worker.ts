@@ -17,8 +17,9 @@ interface Env {
   PUBLIC_ORIGIN?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
-  TELEGRAM_BOT_TOKEN?: string;
-  TELEGRAM_BOT_NAME?: string;
+  /** Client ID из BotFather → Login Widget (id бота, не секрет; задан в wrangler.toml). */
+  TELEGRAM_CLIENT_ID?: string;
+  TELEGRAM_CLIENT_SECRET?: string;
   RESEND_API_KEY?: string;
   /** Только для локальной разработки: письма не отправляются, ссылка входа пишется в лог. */
   DEV_MAIL_LOG?: string;
@@ -39,7 +40,7 @@ function authProviders(env: Env): AuthProviders {
   return {
     sms: null,
     google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } : null,
-    telegram: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_NAME ? { botToken: env.TELEGRAM_BOT_TOKEN, botName: env.TELEGRAM_BOT_NAME } : null,
+    telegram: env.TELEGRAM_CLIENT_ID && env.TELEGRAM_CLIENT_SECRET ? { clientId: env.TELEGRAM_CLIENT_ID, clientSecret: env.TELEGRAM_CLIENT_SECRET } : null,
   };
 }
 

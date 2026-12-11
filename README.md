@@ -84,7 +84,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"   # 
 | Что | Где | Переменные |
 |---|---|---|
 | Вход по SMS-коду (Eskiz / Playmobile) | `src/server/auth-providers.ts` | `SMS_PROVIDER`, `SMS_LOGIN`, `SMS_PASSWORD` |
-| Вход через Telegram | там же, `src/server/routes/auth.ts` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_NAME` (+ `/setdomain` в BotFather) |
+| Вход через Telegram | там же, `src/server/routes/auth.ts` | `TELEGRAM_CLIENT_ID` (в `wrangler.toml`), `TELEGRAM_CLIENT_SECRET` (BotFather → Login Widget) |
 | Вход через Google | там же | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | Вход по ссылке на почту (Resend) | там же | `RESEND_API_KEY` (+ DNS-записи SPF/DKIM/DMARC) |
 | Payme Merchant API | `src/server/payments.ts` (интерфейс `PaymentProvider`) | `PAYME_MERCHANT_ID`, `PAYME_KEY` |

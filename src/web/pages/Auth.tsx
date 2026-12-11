@@ -388,30 +388,10 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   );
 }
 
-/** Данные Telegram после oauth.telegram.org: #tgAuthResult=<base64 JSON> (или поля в query). */
-function telegramData(): Record<string, unknown> | null {
-  const m = /[#&]tgAuthResult=([^&]+)/.exec(window.location.hash);
-  if (m?.[1]) {
-    try {
-      let s = decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/');
-      while (s.length % 4) s += '=';
-      const bin = atob(s);
-      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))) as Record<string, unknown>;
-    } catch (e) {
-      console.error('tgAuthResult decode', e);
-      return null;
-    }
-  }
-  const q = new URLSearchParams(window.location.search);
-  if (q.get('hash') && q.get('id')) return Object.fromEntries(q.entries());
-  return null;
-}
-
 type CbStep = 'busy' | 'error' | 'pending' | 'ok' | 'onb';
 
 /**
- * /auth/google?result=new|pending|error=…  — после редиректа сервера;
- * /auth/telegram#tgAuthResult=…            — данные Telegram → POST /api/auth/telegram;
+ * /auth/google|telegram?result=new|pending или error=…  — после редиректа сервера;
  * /auth/email?token=…                      — ссылка из письма → POST /api/auth/email/confirm (одноразовая).
  */
 export function AuthCallback() {
@@ -459,12 +439,7 @@ export function AuthCallback() {
         const token = params.get('token') || '';
         window.history.replaceState(null, '', '/auth/email'); // токен не оставляем в адресе и истории
         await handle(await api.post<AuthOutcome>('/auth/email/confirm', { token }));
-      } else if (provider === 'telegram') {
-        const data = telegramData();
-        window.history.replaceState(null, '', '/auth/telegram');
-        if (!data) throw new ApiErr(400, params.get('error') ? 'cancelled' : 'telegram_invalid');
-        await handle(await api.post<AuthOutcome>('/auth/telegram', { data }));
-      } else if (provider === 'google') {
+      } else if (provider === 'google' || provider === 'telegram') {
         const e = params.get('error');
         if (e) throw new ApiErr(400, e);
         const r = params.get('result');

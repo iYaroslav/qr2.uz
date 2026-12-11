@@ -16,6 +16,8 @@ SHORT_HOST = "qr2.uz"
 EXTRA_HOSTS = "www.qr2.uz,qr2-uz.workers.dev"
 # хост админки; локально — ADMIN_HOST=root.localhost в .dev.vars
 ADMIN_HOST = "root.qr2.uz"
+# Telegram Login (OpenID Connect): Client ID из BotFather → Login Widget — публичный; секрет: wrangler secret put TELEGRAM_CLIENT_SECRET
+TELEGRAM_CLIENT_ID = "9025793269"
 
 [assets]
 directory = "./dist"

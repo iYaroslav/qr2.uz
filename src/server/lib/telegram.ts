@@ -1,49 +1,85 @@
-// Telegram Login Widget: https://core.telegram.org/widgets/login#checking-authorization
-// hash = hex(HMAC-SHA256(key = SHA256(bot_token), data_check_string)); data_check_string — поля (кроме hash),
-// отсортированные по ключу, «key=value» через \n. auth_date — не старше суток.
-const enc = new TextEncoder();
+// Telegram Login — OpenID Connect (https://core.telegram.org/bots/telegram-login): Authorization Code + PKCE,
+// client_secret_basic на токен-эндпоинте, id_token RS256 по JWKS Telegram. Только WebCrypto + fetch.
+// Адреса — из https://oauth.telegram.org/.well-known/openid-configuration. Client ID = id бота (BotFather → Login Widget).
+import { fromB64url } from './crypto';
+import { IdTokenError } from './google';
 
-export interface TelegramUser { id: string; firstName: string; lastName: string; username: string }
+export const TELEGRAM_ISSUER = 'https://oauth.telegram.org';
+export const TELEGRAM_AUTH_URL = 'https://oauth.telegram.org/auth';
+export const TELEGRAM_TOKEN_URL = 'https://oauth.telegram.org/token';
+export const TELEGRAM_JWKS_URL = 'https://oauth.telegram.org/.well-known/jwks.json';
 
-export const TELEGRAM_FIELDS = ['id', 'first_name', 'last_name', 'username', 'photo_url', 'auth_date', 'hash'] as const;
-const MAX_AGE = 86400;
+export interface TelegramClaims { id: string; name: string; username: string }
 
-function hex(buf: ArrayBuffer): string {
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** Телефон (scope phone) не запрашиваем: он нужен не для входа, а лишь расширяет персональные данные. */
+export function telegramAuthUrl(p: { clientId: string; redirectUri: string; state: string; challenge: string; nonce: string }): string {
+  const q = new URLSearchParams({
+    client_id: p.clientId, redirect_uri: p.redirectUri, response_type: 'code', scope: 'openid profile',
+    state: p.state, code_challenge: p.challenge, code_challenge_method: 'S256', nonce: p.nonce,
+  });
+  return `${TELEGRAM_AUTH_URL}?${q}`;
 }
 
-export async function telegramHash(botToken: string, data: Record<string, string>): Promise<string> {
-  const dcs = Object.keys(data).filter((k) => k !== 'hash').sort().map((k) => `${k}=${data[k]}`).join('\n');
-  const secret = await crypto.subtle.digest('SHA-256', enc.encode(botToken));
-  const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(dcs)));
+/** Обмен code на id_token; client_id:client_secret — в заголовке Basic. */
+export async function exchangeTelegramCode(fetchFn: typeof fetch, p: { clientId: string; clientSecret: string; redirectUri: string; code: string; verifier: string }): Promise<string> {
+  const basic = btoa(`${p.clientId}:${p.clientSecret}`);
+  const res = await fetchFn(TELEGRAM_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: `Basic ${basic}` },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code', code: p.code, redirect_uri: p.redirectUri, client_id: p.clientId, code_verifier: p.verifier,
+    }).toString(),
+  });
+  const body = (await res.json().catch(() => null)) as { id_token?: string; error?: string } | null;
+  if (!res.ok || !body?.id_token) throw new Error(`telegram token exchange ${res.status}: ${body?.error ?? 'no id_token'}`);
+  return body.id_token;
 }
 
-/** Проверяет данные от Telegram. Возвращает пользователя или null (подделка, устарело, мусор). */
-export async function verifyTelegramAuth(botToken: string, raw: unknown, now: number): Promise<TelegramUser | null> {
-  if (!raw || typeof raw !== 'object') return null;
-  const data: Record<string, string> = {};
-  for (const k of TELEGRAM_FIELDS) {
-    const v = (raw as Record<string, unknown>)[k];
-    if (v === undefined || v === null || v === '') continue;
-    if (typeof v !== 'string' && typeof v !== 'number') return null;
-    data[k] = String(v);
+type Jwk = JsonWebKey & { kid?: string };
+let jwksCache: { keys: Jwk[]; until: number } | null = null;
+
+async function telegramKey(fetchFn: typeof fetch, kid: string | undefined, now: number): Promise<Jwk | undefined> {
+  const pick = (keys: Jwk[]) => (kid ? keys.find((k) => k.kid === kid) : keys.length === 1 ? keys[0] : undefined);
+  const cached = jwksCache && jwksCache.until > now ? pick(jwksCache.keys) : undefined;
+  if (cached) return cached;
+  const res = await fetchFn(TELEGRAM_JWKS_URL);
+  if (!res.ok) throw new Error(`telegram jwks ${res.status}`);
+  const body = (await res.json()) as { keys?: Jwk[] };
+  if (!Array.isArray(body.keys)) throw new Error('telegram jwks: no keys');
+  jwksCache = { keys: body.keys, until: now + 3600 };
+  return pick(body.keys);
+}
+
+/** Проверка id_token: подпись RS256 по JWKS, iss, aud (= Client ID), exp, nonce (если Telegram его вернул). */
+export async function verifyTelegramIdToken(fetchFn: typeof fetch, idToken: string, p: { clientId: string; nonce: string; now: number }): Promise<TelegramClaims> {
+  const parts = idToken.split('.');
+  if (parts.length !== 3) throw new IdTokenError('malformed');
+  const [h, b, sig] = parts as [string, string, string];
+  let header: { alg?: string; kid?: string };
+  let claims: Record<string, unknown>;
+  try {
+    header = JSON.parse(new TextDecoder().decode(fromB64url(h)));
+    claims = JSON.parse(new TextDecoder().decode(fromB64url(b)));
+  } catch {
+    throw new IdTokenError('malformed');
   }
-  if (!data.hash || !data.id || !/^\d{1,20}$/.test(data.id) || !data.auth_date) return null;
-  const authDate = Number(data.auth_date);
-  if (!Number.isFinite(authDate) || now - authDate > MAX_AGE || authDate - now > 300) return null;
-  const want = await telegramHash(botToken, data);
-  const got = data.hash.toLowerCase();
-  if (got.length !== want.length) return null;
-  let diff = 0;
-  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
-  if (diff !== 0) return null;
-  return { id: data.id, firstName: data.first_name ?? '', lastName: data.last_name ?? '', username: data.username ?? '' };
-}
-
-/** Адрес входа без виджета на странице: после входа Telegram вернёт на return_to с #tgAuthResult=<base64 JSON>. */
-export function telegramAuthUrl(botToken: string, origin: string, returnTo: string): string {
-  const botId = botToken.split(':')[0] ?? '';
-  const q = new URLSearchParams({ bot_id: botId, origin, request_access: 'write', return_to: returnTo });
-  return `https://oauth.telegram.org/auth?${q}`;
+  if (header.alg !== 'RS256') throw new IdTokenError('alg');
+  const jwk = await telegramKey(fetchFn, header.kid, p.now);
+  if (!jwk) throw new IdTokenError('unknown kid');
+  const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, fromB64url(sig) as BufferSource, new TextEncoder().encode(`${h}.${b}`));
+  if (!ok) throw new IdTokenError('signature');
+  if (claims.iss !== TELEGRAM_ISSUER) throw new IdTokenError('iss');
+  const aud = claims.aud;
+  if (!(aud === p.clientId || (Array.isArray(aud) && aud.includes(p.clientId)))) throw new IdTokenError('aud');
+  if (typeof claims.exp !== 'number' || claims.exp < p.now - 60) throw new IdTokenError('exp');
+  // в ручном потоке Telegram nonce не гарантирует; если вернул — обязан совпасть (от подмены защищают state и PKCE)
+  if (claims.nonce !== undefined && claims.nonce !== p.nonce) throw new IdTokenError('nonce');
+  // id — числовой id пользователя Telegram (как и в прежнем виджете); sub — запасной, если он тоже числовой
+  const rawId = claims.id ?? claims.sub;
+  const id = typeof rawId === 'number' ? String(rawId) : rawId;
+  if (typeof id !== 'string' || !/^\d{1,20}$/.test(id)) throw new IdTokenError('sub');
+  const s = (v: unknown) => (typeof v === 'string' ? v : '');
+  const name = (s(claims.name) || [s(claims.given_name), s(claims.family_name)].filter(Boolean).join(' ')).slice(0, 80);
+  return { id, name, username: s(claims.preferred_username).slice(0, 64) };
 }

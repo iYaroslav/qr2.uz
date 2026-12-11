@@ -32,17 +32,19 @@ node scripts/wrangler.mjs secret put ИМЯ_СЕКРЕТА
 
 ## 2. Telegram
 
-1. В Telegram откройте **@BotFather** → `/newbot` → имя `QR2.uz` → username бота, например `qr2uz_bot` (должен оканчиваться на `bot`). BotFather пришлёт **токен** вида `123456789:AA…` — это секрет, никому не пересылайте.
-2. Там же: `/setdomain` → выберите бота → отправьте `qr2.uz`. Без этого Telegram ответит «Bot domain invalid».
-3. По желанию: `/setuserpic` (логотип из `brand/`), `/setdescription`.
-4. Секреты (имя бота — без `@`):
-   ```bash
-   node scripts/wrangler.mjs secret put TELEGRAM_BOT_TOKEN
-   node scripts/wrangler.mjs secret put TELEGRAM_BOT_NAME
-   ```
-5. Проверка: `https://qr2.uz/login` → «Telegram» → подтвердите вход в окне Telegram (по номеру телефона или в приложении) → кабинет.
+Вход идёт по OpenID Connect (https://core.telegram.org/bots/telegram-login): Client ID = id бота, id_token подписан RS256.
 
-Если токен утёк — в @BotFather `/revoke` → выберите бота → задайте новый `TELEGRAM_BOT_TOKEN`.
+1. В Telegram откройте **@BotFather** → `/newbot` → имя `QR2.uz` → username бота, например `qr2uz_bot` (оканчивается на `bot`). Если бот уже есть — используйте его.
+2. **@BotFather → ваш бот → Bot Settings → Login Widget** (в Mini App BotFather: бот → Login Widget). Подпись токена — RS256 (по умолчанию). Скопируйте **Client ID** (он же id бота; публичный, уже указан в `wrangler.toml` как `TELEGRAM_CLIENT_ID`) и **Client Secret**.
+3. В списке разрешённых адресов (Redirect URI) добавьте `https://qr2.uz/api/auth/telegram/callback`. Для входа по ссылке без виджета Trusted Origin (`https://qr2.uz`) не обязателен, но его можно добавить.
+4. Секрет (никому не пересылайте и не коммитьте):
+   ```bash
+   node scripts/wrangler.mjs secret put TELEGRAM_CLIENT_SECRET
+   ```
+   Если Client ID другой — измените `TELEGRAM_CLIENT_ID` в `wrangler.toml`.
+5. Проверка: `https://qr2.uz/login` → «Telegram» → подтвердите вход в Telegram → кабинет. Запрашиваются scope `openid profile` (id, имя, @username); телефон не запрашиваем.
+
+Если секрет утёк — в BotFather → Login Widget выпустите новый Client Secret и задайте его через `secret put TELEGRAM_CLIENT_SECRET`.
 
 ## 3. Письма со ссылкой входа (Resend)
 
