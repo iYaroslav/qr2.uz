@@ -170,8 +170,9 @@ export default function Billing(_props: Record<string, unknown>) {
   const curPlan = plans.find((p) => p.id === cur);
   const providers = data?.providers ?? config?.payments ?? { click: false, payme: false, uzum: false };
   const anyProvider = PROVIDERS.some((p) => providers[p]);
-  const options = PLAN_ORDER.filter((id) => id !== cur);
-  const selId = sel && sel !== cur ? sel : options.find((id) => id !== 'free') ?? options[0];
+  // все тарифы, текущий — с пометкой; по умолчанию следующий за текущим, на старшем — текущий (продление)
+  const options = PLAN_ORDER;
+  const selId = sel ?? PLAN_ORDER.slice(PLAN_ORDER.indexOf(cur) + 1)[0] ?? cur;
   const selPlan = plans.find((p) => p.id === selId);
   const monthly = selPlan ? (yearly ? selPlan.priceYearMonthly : selPlan.priceMonth) : 0;
   const total = monthly * (yearly ? 12 : 1);
@@ -290,14 +291,14 @@ export default function Billing(_props: Record<string, unknown>) {
             <button type="button" className={yearly ? 'is-on' : ''} onClick={() => setYearly(true)}>{t.yearly} · −20%</button>
           </div>
         </div>
-        <div className="grid c3 g4" role="radiogroup" aria-label={t.choose}>
+        <div className="grid c4 g4" role="radiogroup" aria-label={t.choose}>
           {options.map((id) => {
             const p = plans.find((x) => x.id === id);
             if (!p) return null;
             const on = id === selId;
             return (
               <button key={id} type="button" role="radio" aria-checked={on} className={'radio-card acc-plan' + (on ? ' is-on' : '')} onClick={() => setSel(id)}>
-                <span className="row between"><span className="row g2"><span className="radio-dot" /><span className="t16 fw6">{planName(id, lang)}</span></span></span>
+                <span className="row between"><span className="row g2"><span className="radio-dot" /><span className="t16 fw6">{planName(id, lang)}</span></span>{id === cur && <span className="badge b-acc">{t.currentShort}</span>}</span>
                 <span><span className="t24 fw7 tnum nowrap">{fmtNum(yearly ? p.priceYearMonthly : p.priceMonth)}</span> <span className="muted">{t.perMonth}</span></span>
                 <span className="t12 muted">{planDesc(p.limits, lang)}</span>
               </button>
@@ -306,7 +307,7 @@ export default function Billing(_props: Record<string, unknown>) {
         </div>
         <div className="row g2" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-outline" onClick={() => setMode('overview')}>{t.back}</button>
-          <button type="button" className="btn btn-primary" onClick={proceed}>{t.continue}</button>
+          <button type="button" className="btn btn-primary" disabled={selId === cur && cur === 'free'} onClick={proceed}>{selId === cur ? t.renew : t.continue}</button>
         </div>
       </div>
     );
