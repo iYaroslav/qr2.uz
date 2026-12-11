@@ -4,7 +4,7 @@ import { harness } from './harness';
 import { users } from '../src/server/db/schema';
 import { TELEGRAM_JWKS_URL, TELEGRAM_TOKEN_URL } from '../src/server/lib/telegram';
 import { b64url } from '../src/server/lib/crypto';
-import { safeAvatarUrl } from '../src/server/lib/avatar';
+import { safeAvatarUrl, fetchAvatar } from '../src/server/lib/avatar';
 
 const TG_ID = '9025793269';
 const now = () => Math.floor(Date.now() / 1000);
@@ -116,5 +116,23 @@ describe('фото профиля', () => {
     expect((await h.json('GET', '/api/me')).body.user.avatar).toBeTruthy();
     expect((await h.json('DELETE', '/api/me', { password: 'secret-pass-1' })).status).toBe(200);
     expect(await h.deps.db.select().from(users).where(eq(users.id, me.user.id)).get()).toBeUndefined();
+  });
+});
+
+describe('прокси фото: редиректы', () => {
+  const img = () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+  it('t.me/i/userpic → cdn telesco.pe: идёт за редиректом', async () => {
+    const seen: string[] = [];
+    const f = (async (u: string) => {
+      seen.push(u);
+      return u.startsWith('https://t.me/') ? new Response(null, { status: 302, headers: { location: 'https://cdn4.telesco.pe/file/x.jpg' } }) : img();
+    }) as unknown as typeof fetch;
+    const r = await fetchAvatar(f, 'u1', 'https://t.me/i/userpic/320/x.jpg');
+    expect(r?.status).toBe(200);
+    expect(seen).toEqual(['https://t.me/i/userpic/320/x.jpg', 'https://cdn4.telesco.pe/file/x.jpg']);
+  });
+  it('редирект на чужой хост — отказ', async () => {
+    const f = (async () => new Response(null, { status: 302, headers: { location: 'https://evil.example/x.jpg' } })) as unknown as typeof fetch;
+    expect(await fetchAvatar(f, 'u2', 'https://t.me/i/userpic/320/y.jpg')).toBeNull();
   });
 });

@@ -5,8 +5,9 @@ import { users } from '../db/schema';
 import { sha256 } from './crypto';
 import type { DB } from '../deps';
 
-/** Откуда принимаем ссылку на фото: Telegram (t.me, telegram.org, cdn-telegram.org, telegram-cdn.org) и Google. */
-const HOSTS = ['t.me', 'telegram.org', 'cdn-telegram.org', 'telegram-cdn.org', 'googleusercontent.com'];
+/** Откуда принимаем ссылку на фото: Telegram (t.me/i/userpic → редирект на cdnN.telesco.pe) и Google. */
+const HOSTS = ['t.me', 'telegram.org', 'telesco.pe', 'cdn-telegram.org', 'telegram-cdn.org', 'googleusercontent.com'];
+const MAX_REDIRECTS = 3;
 export const AVATAR_MAX_BYTES = 1_000_000;
 const URL_MAX = 500;
 
@@ -51,7 +52,17 @@ export async function fetchAvatar(fetchFn: typeof fetch, userId: string, url: st
     if (hit) return hit;
   }
   let res: Response;
-  try { res = await fetchFn(url, { redirect: 'error', headers: { accept: 'image/*' } }); } catch { return null; }
+  // редиректы — вручную: каждый следующий адрес тоже должен быть https и из белого списка
+  let next = url;
+  for (let hop = 0; ; hop++) {
+    try { res = await fetchFn(next, { redirect: 'manual', headers: { accept: 'image/*' } }); } catch { return null; }
+    if (res.status < 300 || res.status >= 400) break;
+    const loc = res.headers.get('location');
+    let to: string | null = null;
+    try { to = loc ? safeAvatarUrl(new URL(loc, next).toString()) : null; } catch { /* битый Location */ }
+    if (!to || hop >= MAX_REDIRECTS) return null;
+    next = to;
+  }
   const type = (res.headers.get('content-type') || '').split(';')[0]!.trim().toLowerCase();
   // SVG не отдаём: в нём может быть скрипт
   if (!res.ok || !type.startsWith('image/') || type === 'image/svg+xml') return null;

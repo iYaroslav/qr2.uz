@@ -28,13 +28,14 @@ function useScrollOnNav() {
 }
 
 /** Выбор темы: светлая / тёмная / авто (как в системе). */
-export function ThemeSeg() {
+/** labels — с подписями (в настройках), без них — компактные иконки (шапка). */
+export function ThemeSeg({ labels = false }: { labels?: boolean } = {}) {
   const { theme, setTheme } = usePrefs();
   const t = useT(TH);
   const items: [ThemePref, string, string][] = [['light', 'sun', t.light], ['dark', 'moon', t.dark], ['system', 'monitor', t.system]];
   return (
-    <div className="seg seg-theme" role="group" aria-label={t.themeAria}>
-      {items.map(([k, icon, l]) => <button key={k} type="button" className={theme === k ? 'is-on' : ''} aria-pressed={theme === k} aria-label={l} title={l} onClick={() => setTheme(k)}><I n={icon} /></button>)}
+    <div className={labels ? 'seg' : 'seg seg-theme'} role="group" aria-label={t.themeAria}>
+      {items.map(([k, icon, l]) => <button key={k} type="button" className={theme === k ? 'is-on' : ''} aria-pressed={theme === k} aria-label={labels ? undefined : l} title={labels ? undefined : l} onClick={() => setTheme(k)}><I n={icon} />{labels ? l : null}</button>)}
     </div>
   );
 }

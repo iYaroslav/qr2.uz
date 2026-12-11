@@ -286,9 +286,10 @@ function Verify({ s, onDone }: { s: Session; onDone(): Promise<void> }) {
 }
 
 // ── оболочка ──────────────────────────────────────────────────
-const NAV: [string, string, string, string][] = [
+/** [ключ, путь, иконка, подпись, короткая подпись для нижнего меню телефона] */
+const NAV: [string, string, string, string, string?][] = [
   ['summary', '/', 'dashboard', 'Сводка'],
-  ['users', '/users', 'users', 'Пользователи'],
+  ['users', '/users', 'users', 'Пользователи', 'Клиенты'],
   ['events', '/events', 'history', 'Что делают'],
   ['reports', '/reports', 'ban', 'Жалобы'],
   ['audit', '/audit', 'list-check', 'Журнал'],
@@ -343,8 +344,8 @@ function Shell({ s }: { s: Session }) {
         </div>
         <div className="mb">
           <nav className="row g0 adm-bottom" aria-label="Навигация">
-            {NAV.map(([k, href, icon, label]) => (
-              <Link key={k} to={href} aria-current={k === active ? 'page' : undefined} className={k === active ? 'is-on' : ''}><I n={icon} s={20} /><span>{label}</span></Link>
+            {NAV.map(([k, href, icon, label, short]) => (
+              <Link key={k} to={href} aria-current={k === active ? 'page' : undefined} className={k === active ? 'is-on' : ''} title={label}><I n={icon} s={20} /><span>{short ?? label}</span></Link>
             ))}
           </nav>
         </div>
@@ -360,7 +361,7 @@ function AdminSettings({ s }: { s: Session }) {
       <h1 className="t20 fw7">Настройки</h1>
       <section className="card"><div className="card-b col g3">
         <div className="col g1"><h2 className="t16 fw6">Тема</h2><p className="t12 muted">Хранится на этом устройстве.</p></div>
-        <div><ThemeSeg /></div>
+        <div><ThemeSeg labels /></div>
       </div></section>
       <section className="card"><div className="card-b col g2">
         <h2 className="t16 fw6">Безопасность</h2>
