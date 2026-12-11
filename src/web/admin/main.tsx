@@ -15,6 +15,9 @@ import '../styles/qr2.css';
 import '../styles/app.css';
 import '../styles/pages-admin.css';
 import { AdminApp } from './AdminApp';
+import { reloadOnStaleChunks } from '../lib/stale-chunks';
+
+reloadOnStaleChunks();
 
 const el = document.getElementById('root');
 if (!el) throw new Error('#root missing');

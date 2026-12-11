@@ -101,6 +101,8 @@ export function createApp() {
       // (/_root/admin — это dist/_root/admin.html: Workers Assets отдают .html без расширения)
       const asset = url.pathname.startsWith('/_root/assets/') || /^\/favicon[\w.-]*$/.test(url.pathname);
       const res = await c.env.assets.fetch(asset ? c.req.raw : new Request(new URL('/_root/admin', url), { headers: c.req.raw.headers }));
+      // нет такого чанка (старая сборка) — 404, а не HTML админки под видом JS
+      if (asset && (res.headers.get('content-type') || '').includes('text/html')) return c.text('not found', 404);
       return new Response(res.body, res);
     }
     // на сайте админки нет: /admin, /_root — как несуществующая ссылка

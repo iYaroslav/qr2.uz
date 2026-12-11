@@ -14,6 +14,9 @@ import './styles/globals.css';
 import './styles/qr2.css';
 import './styles/app.css';
 import { App } from './App';
+import { reloadOnStaleChunks } from './lib/stale-chunks';
+
+reloadOnStaleChunks();
 
 // Картинки не перетаскиваются нигде (в т.ч. вставленные не через <Img>).
 document.addEventListener('dragstart', (e) => {
