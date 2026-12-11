@@ -40,7 +40,6 @@
 *,*::before,*::after{box-sizing:border-box}
 .qr{font-family:var(--font-sans);font-size:14px;line-height:20px;color:var(--foreground);background:var(--surface);min-height:100%;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
 .qr a{color:var(--accent);text-decoration:none}
-.qr a:hover{text-decoration:underline}
 .qr h1,.qr h2,.qr h3,.qr h4,.qr p{margin:0}
 .qr :focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius)}
 .qr button{font:inherit;color:inherit}
