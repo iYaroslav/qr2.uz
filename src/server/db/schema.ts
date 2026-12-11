@@ -188,6 +188,27 @@ export const adminBackupCodes = sqliteTable('admin_backup_codes', {
 }, (t) => [index('admin_backup_codes_user').on(t.userId), uniqueIndex('admin_backup_codes_hash').on(t.codeHash)]);
 
 /**
+ * 2FA обычного пользователя (TOTP, RFC 6238) — отдельно от admin_totp, чтобы 2FA админки работала как раньше.
+ * Секрет зашифрован AES-GCM тем же ключом, что у админа (ADMIN_TOTP_KEY); confirmed_at = null — настройка не завершена.
+ */
+export const userTotp = sqliteTable('user_totp', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  secretEnc: text('secret_enc').notNull(),
+  confirmedAt: integer('confirmed_at'),
+  lastStep: integer('last_step').notNull().default(0),
+  createdAt: integer('created_at').notNull(),
+});
+
+/** Резервные коды 2FA пользователя: только HMAC кода, used_at — использован (одноразовые). */
+export const userBackupCodes = sqliteTable('user_backup_codes', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: text('code_hash').notNull(),
+  usedAt: integer('used_at'),
+  createdAt: integer('created_at').notNull(),
+}, (t) => [index('user_backup_codes_user').on(t.userId), uniqueIndex('user_backup_codes_hash').on(t.codeHash)]);
+
+/**
  * Лёгкий журнал действий пользователей (для админки и сегментов). Хранится 180 дней (cron).
  * type: login | register | link_create | link_update | link_delete | bio_publish | plan_change | payment.
  * meta — короткий JSON без персональных данных (способ входа, слаг, тариф, сумма).

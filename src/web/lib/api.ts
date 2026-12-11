@@ -100,7 +100,7 @@ export type AuthProvider = 'phone' | 'google' | 'telegram' | 'email';
 export interface Identity { id: string; provider: AuthProvider; label: string; createdAt: number }
 
 /** Итог входа внешним способом: ok — вошли; new — аккаунт создан; pending — нужно согласие; linked — способ привязан. */
-export interface AuthOutcome { result: 'ok' | 'new' | 'pending' | 'linked'; next: string }
+export interface AuthOutcome { result: 'ok' | 'new' | 'pending' | 'linked' | 'mfa'; next: string }
 
 export interface Billing {
   plan: PlanId; planUntil: number | null;

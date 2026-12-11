@@ -10,6 +10,7 @@ import redirect, { handleRedirect, isSlugPath } from './routes/redirect';
 import billing from './routes/billing';
 import admin from './routes/admin';
 import bio from './routes/bio';
+import mfa from './routes/mfa';
 import { PLANS, limitsForJson } from '../shared/plans';
 import { isAdminHost, isBot, NOINDEX } from './lib/host';
 import { stubPage } from './routes/redirect';
@@ -80,6 +81,7 @@ export function createApp() {
   );
   api.route('/', account);
   api.route('/', authRoutes);
+  api.route('/', mfa);
   api.route('/', linksRoutes);
   api.route('/', stats);
   api.route('/', redirect);

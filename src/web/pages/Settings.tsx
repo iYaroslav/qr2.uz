@@ -12,6 +12,7 @@ import { errText } from '../lib/errors';
 import { toast } from '../lib/toast';
 import { fmtDate, fmtDateTime, fmtNum, fmtPhone, userLabel } from '../lib/format';
 import { I, Modal } from '../components/ui';
+import { TwoFactor } from './TwoFactor';
 import { Soon, SoonBadge, firstPlanWhere, initials, planName, plural } from './account-common';
 
 const T = {
@@ -375,6 +376,8 @@ function Security({ t }: { t: TT }) {
         </div>
         <div className="card-f"><button type="submit" className="btn btn-primary" disabled={pwBusy || !cur || !next || !rep}>{pwBusy && <I n="loader" className="spin" />}{t.pwBtn}</button></div>
       </form>}
+
+      <TwoFactor />
 
       <div className="card">
         <div className="card-h acc-wrap-h"><div className="col g0"><p className="t16 fw6">{t.sessions}</p><p className="t12 muted">{t.sessionsSub}</p></div>

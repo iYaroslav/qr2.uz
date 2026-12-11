@@ -25,6 +25,8 @@ import { addDays, dayStart, nowSec, tashkentDay } from '../lib/time';
 import { base32Encode, otpauthUrl, verifyTotp } from '../lib/totp';
 import { open, seal } from '../lib/secretbox';
 import { audit } from '../lib/audit';
+import { hasMfa } from '../lib/mfa';
+import { BACKUP_CODES, newBackupCode, normBackup } from '../lib/backup-codes';
 import { logEvent } from '../lib/events';
 import { recomputeSegments, SEGMENTS } from '../lib/segments';
 import { findBySlug } from './redirect';
@@ -38,7 +40,6 @@ export const MFA_TTL = 12 * 3600;
 /** 5 неверных кодов подряд — блокировка ввода на 15 минут. */
 export const MFA_MAX_FAILS = 5;
 export const MFA_LOCK = 15 * 60;
-export const BACKUP_CODES = 10;
 const DAY = 86400;
 
 const r = new Hono<AppEnv>();
@@ -54,16 +55,6 @@ function totpKey(c: C): string {
 
 const totpOf = (db: DB, userId: string) => db.select().from(adminTotp).where(eq(adminTotp.userId, userId)).get();
 
-const BACKUP_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
-
-function newBackupCode(): string {
-  const b = crypto.getRandomValues(new Uint8Array(8));
-  let s = '';
-  for (const x of b) s += BACKUP_ALPHABET[x % BACKUP_ALPHABET.length];
-  return s.slice(0, 4) + '-' + s.slice(4);
-}
-
-const normBackup = (code: string) => code.toLowerCase().replace(/[^a-z0-9]/g, '');
 const backupHash = (c: C, userId: string, code: string) => hmac(c.env.hashSecret, `backup|${userId}|${normBackup(code)}`);
 
 /** Новые 10 резервных кодов (старые удаляются). В БД — только HMAC; сами коды показываются один раз. */
@@ -521,7 +512,7 @@ r.get('/admin/users/:id', async (c) => {
     user: {
       id: u.id, name: u.name, phone: u.phone, email: u.email, company: u.company, lang: u.lang, createdAt: u.createdAt, lastSeenAt: u.lastSeenAt,
       plan: u.plan, planUntil: u.planUntil, effectivePlan: effectivePlan(u), isAdmin: u.isAdmin, hasPassword: u.passwordHash !== null,
-      blockedAt: u.blockedAt, blockedReason: u.blockedReason, consentVersion: u.consentVersion, consentAt: u.consentAt,
+      twoFa: await hasMfa(db, u.id), blockedAt: u.blockedAt, blockedReason: u.blockedReason, consentVersion: u.consentVersion, consentAt: u.consentAt,
     },
     identities: ids,
     segment: seg ? { segment: seg.segment, flags: { paying: seg.paying, expiring: seg.expiring, atLimit: seg.atLimit }, lastActiveAt: seg.lastActiveAt, events7: seg.events7, events30: seg.events30, clicks30: seg.clicks30, clicksPrev30: seg.clicksPrev30, computedAt: seg.computedAt } : null,
@@ -602,7 +593,7 @@ r.post('/admin/segments/recompute', async (c) => {
 });
 
 // ── Что делают пользователи ───────────────────────────────────
-const EVENT_TYPES = ['login', 'register', 'link_create', 'link_update', 'link_delete', 'bio_publish', 'plan_change', 'payment'];
+const EVENT_TYPES = ['login', 'register', 'link_create', 'link_update', 'link_delete', 'bio_publish', 'plan_change', 'payment', '2fa_enable', '2fa_disable', '2fa_backup_login', '2fa_backup_regen'];
 
 r.get('/admin/events', async (c) => {
   const type = c.req.query('type');

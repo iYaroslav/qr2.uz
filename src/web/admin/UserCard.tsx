@@ -110,6 +110,7 @@ export default function UserCard() {
             {data.identities.map((x) => <div key={x.provider + x.label} className="row g3 adm-li"><span className="badge b-out">{PROVIDER_RU[x.provider] ?? x.provider}</span><span className="grow trunc t12">{x.provider === 'phone' ? fmtPhone(x.label) : x.label}</span><span className="t12 muted nowrap">{fmtDate(x.createdAt)}</span></div>)}
             {!data.identities.length && <Empty icon="key" text="Нет способов входа" />}
             {u.hasPassword && <p className="t12 muted adm-li">Пароль задан</p>}
+            <p className="t12 muted adm-li">{u.twoFa ? '2FA включена' : '2FA выключена'}</p>
           </div>
         </div>
 

@@ -5,7 +5,7 @@ import { userEvents } from '../db/schema';
 import { nowSec } from './time';
 import type { Deps } from '../deps';
 
-export type EventType = 'login' | 'register' | 'link_create' | 'link_update' | 'link_delete' | 'bio_publish' | 'plan_change' | 'payment';
+export type EventType = 'login' | 'register' | 'link_create' | 'link_update' | 'link_delete' | 'bio_publish' | 'plan_change' | 'payment' | '2fa_enable' | '2fa_disable' | '2fa_backup_login' | '2fa_backup_regen';
 export const EVENTS_KEEP_DAYS = 180;
 
 export function logEvent(deps: Deps, userId: string, type: EventType, meta: Record<string, string | number | boolean | null> = {}): void {

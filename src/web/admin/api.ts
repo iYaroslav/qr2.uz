@@ -102,7 +102,7 @@ export interface AuditItem { id: number; ts: number; action: string; before: Rec
 export interface UserCard {
   user: {
     id: string; name: string; phone: string | null; email: string | null; company: string; lang: string; createdAt: number; lastSeenAt: number | null;
-    plan: PlanId; planUntil: number | null; effectivePlan: PlanId; isAdmin: boolean; hasPassword: boolean; blockedAt: number | null; blockedReason: string | null;
+    plan: PlanId; planUntil: number | null; effectivePlan: PlanId; isAdmin: boolean; hasPassword: boolean; twoFa: boolean; blockedAt: number | null; blockedReason: string | null;
     consentVersion: string; consentAt: number;
   };
   identities: { provider: string; label: string; createdAt: number }[];
@@ -147,6 +147,7 @@ export const PROVIDER_RU: Record<string, string> = { phone: 'Телефон', go
 export const EVENT_RU: Record<string, string> = {
   login: 'Вход', register: 'Регистрация', link_create: 'Создал ссылку', link_update: 'Изменил ссылку', link_delete: 'Удалил ссылку',
   bio_publish: 'Опубликовал bio', plan_change: 'Смена тарифа', payment: 'Оплата',
+  '2fa_enable': 'Включил 2FA', '2fa_disable': 'Отключил 2FA', '2fa_backup_login': 'Вход по резервному коду', '2fa_backup_regen': 'Новые резервные коды',
 };
 
 export const ACTION_RU: Record<string, string> = {

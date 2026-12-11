@@ -57,3 +57,9 @@
 .qr.is-mobile .acc-block > .row { gap: 4px; }
 .qr.is-mobile .acc-block .btn-icon.btn-sm { width: 36px; min-width: 36px; }
 .input.acc-ro { background: var(--muted); color: var(--muted-foreground); cursor: default; }
+/* 2FA: QR, ключ и резервные коды */
+.acc-qr { padding: 12px; background: #fff; border-radius: var(--radius); border: 1px solid var(--border); align-self: flex-start; line-height: 0; }
+.acc-secret { padding: 6px 6px 6px 12px; background: var(--muted); border-radius: var(--radius); align-items: center; }
+.acc-secret code { font-size: 14px; overflow-wrap: break-word; }
+.acc-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 16px; background: var(--muted); border-radius: var(--radius); }
+.acc-codes code { font-size: 15px; text-align: center; padding: 4px 0; }

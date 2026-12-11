@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
 import { and, count, eq, gte, ne, sql } from 'drizzle-orm';
-import { links, sessions, users, invoices, subscriptions, clicks, bioPages, authIdentities, emailTokens, userEvents, userSegments, adminTotp, adminBackupCodes } from '../db/schema';
+import { links, sessions, users, invoices, subscriptions, clicks, bioPages, authIdentities, emailTokens, userEvents, userSegments, adminTotp, adminBackupCodes, userTotp, userBackupCodes } from '../db/schema';
 import { ApiError, readJson, requireUser, str, type AppEnv, type User } from '../http';
 import { hashPassword, newId, verifyPassword } from '../lib/crypto';
 import { createSession, destroySession } from '../lib/session';
 import { CONSENT_VERSION } from '../lib/identity';
+import { hasMfa, startMfa } from '../lib/mfa';
 import { rateLimit } from '../lib/ratelimit';
 import { monthStart, nowSec } from '../lib/time';
 import { PLANS, isPlanId, limitsForJson, type PlanId } from '../../shared/plans';
@@ -88,6 +89,10 @@ account.post('/auth/login', async (c) => {
     .where(and(eq(authIdentities.provider, 'phone'), eq(authIdentities.subject, phone))).get();
   const u = row?.user;
   if (!u || u.passwordHash === null || !(await verifyPassword(password, u.passwordHash))) throw new ApiError(401, 'bad_credentials');
+  if (await hasMfa(c.env.db, u.id)) {
+    await startMfa(c, { uid: u.id, provider: 'phone', next: '/app', created: false });
+    return c.json({ mfa: true, next: '/app' });
+  }
   await createSession(c, u.id, { type: 'login', provider: 'phone' });
   return c.json(await meJson(c.env.db, u));
 });
@@ -179,6 +184,8 @@ account.delete('/me', async (c) => {
   await db.delete(userSegments).where(eq(userSegments.userId, u.id));
   await db.delete(adminBackupCodes).where(eq(adminBackupCodes.userId, u.id));
   await db.delete(adminTotp).where(eq(adminTotp.userId, u.id));
+  await db.delete(userBackupCodes).where(eq(userBackupCodes.userId, u.id));
+  await db.delete(userTotp).where(eq(userTotp.userId, u.id));
   const hasInvoices = await db.select({ id: invoices.id }).from(invoices).where(eq(invoices.userId, u.id)).limit(1).get();
   const hasSubs = await db.select({ id: subscriptions.id }).from(subscriptions).where(eq(subscriptions.userId, u.id)).limit(1).get();
   if (hasInvoices || hasSubs) {

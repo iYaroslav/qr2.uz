@@ -3,6 +3,7 @@
 // Google:   GET /api/auth/google/start?next&consent&link&lang → Google → GET /api/auth/google/callback → редирект на сайт.
 // Telegram: GET /api/auth/telegram/start?… → oauth.telegram.org (OpenID Connect) → GET /api/auth/telegram/callback → редирект на сайт.
 // Почта:    POST /api/auth/email {email, consent, lang, next} → письмо со ссылкой /auth/email?token=… (SPA) → POST /api/auth/email/confirm.
+// С включённой 2FA любой вход возвращает result 'mfa' (cookie qr2_mfa) — см. routes/mfa.ts.
 // Новый аккаунт без согласия на оферту — «незавершённая регистрация» (подписанная cookie qr2_pending):
 //           GET /api/auth/pending (что подтверждаем) → POST /api/auth/complete {consent: true}.
 // Настройки: GET /api/me/identities, POST /api/me/identities/email {email}, DELETE /api/me/identities/:id.
@@ -19,6 +20,7 @@ import { EMAIL_RE, linkIdentity, listIdentities, loginWithIdentity, unlinkIdenti
 import { exchangeGoogleCode, googleAuthUrl, pkceChallenge, verifyGoogleIdToken } from '../lib/google';
 import { exchangeTelegramCode, telegramAuthUrl, verifyTelegramIdToken } from '../lib/telegram';
 import { magicLinkEmail } from '../lib/mail-templates';
+import { hasMfa, startMfa } from '../lib/mfa';
 
 const OAUTH_COOKIE = 'qr2_oauth';
 const PENDING_COOKIE = 'qr2_pending';
@@ -34,7 +36,7 @@ interface OAuthState { p: 'google' | 'telegram'; state?: string; verifier?: stri
 interface Pending { ext: ExtIdentity; next: string; lang: Lang }
 
 /** Результат входа для клиента: ok — сессия есть; new — аккаунт создан (знакомство); pending — нужно согласие; linked — способ привязан. */
-type Outcome = { result: 'ok' | 'new' | 'pending' | 'linked'; next: string };
+type Outcome = { result: 'ok' | 'new' | 'pending' | 'linked' | 'mfa'; next: string };
 
 async function finish(c: C, ext: ExtIdentity, o: { consent: boolean; lang: Lang; next: string; link: string | null }): Promise<Outcome> {
   if (o.link) {
@@ -45,6 +47,11 @@ async function finish(c: C, ext: ExtIdentity, o: { consent: boolean; lang: Lang;
   if (r.kind === 'pending') {
     await setSignedCookie(c, PENDING_COOKIE, { ext, next: o.next, lang: o.lang } satisfies Pending, PENDING_TTL);
     return { result: 'pending', next: o.next };
+  }
+  // у пользователя включена 2FA: сессию выдаём только после кода (POST /api/auth/2fa)
+  if (!r.created && (await hasMfa(c.env.db, r.userId))) {
+    await startMfa(c, { uid: r.userId, provider: ext.provider, next: o.next, created: false });
+    return { result: 'mfa', next: o.next };
   }
   await createSession(c, r.userId, { type: r.created ? 'register' : 'login', provider: ext.provider });
   return { result: r.created ? 'new' : 'ok', next: o.next };

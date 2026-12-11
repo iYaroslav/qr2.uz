@@ -36,6 +36,7 @@ const T = {
     pendTitle: 'Создать аккаунт?', pendText: (who: string) => `Аккаунта для ${who} в QR2.uz ещё нет. Создадим новый — примите условия, чтобы продолжить.`,
     pendCreate: 'Создать аккаунт', pendHave: 'Уже есть аккаунт с телефоном? Войдите по номеру и привяжите этот способ в настройках.',
     via: { google: 'Google', telegram: 'Telegram', email: 'почты' } as Record<string, string>,
+    mfaTitle: 'Введите код из приложения', mfaText: 'Откройте приложение-аутентификатор и введите 6-значный код для QR2.uz.', mfaCode: 'Код', mfaBtn: 'Подтвердить', mfaBackup: 'Использовать резервный код', mfaApp: 'Использовать код из приложения', mfaBackupLabel: 'Резервный код', mfaBackupHelp: 'Каждый резервный код действует один раз.',
   },
   uz: {
     docLogin: 'Kirish — QR2.uz', docSignup: 'Ro‘yxatdan o‘tish — QR2.uz',
@@ -58,6 +59,7 @@ const T = {
     pendTitle: 'Akkaunt yaratilsinmi?', pendText: (who: string) => `QR2.uz’da ${who} uchun akkaunt hali yo‘q. Yangisini yaratamiz — davom etish uchun shartlarni qabul qiling.`,
     pendCreate: 'Akkaunt yaratish', pendHave: 'Telefon raqamli akkauntingiz bormi? Raqam orqali kiring va bu usulni sozlamalarda ulang.',
     via: { google: 'Google', telegram: 'Telegram', email: 'pochta' } as Record<string, string>,
+    mfaTitle: 'Ilovadagi kodni kiriting', mfaText: 'Autentifikator ilovasini oching va QR2.uz uchun 6 xonali kodni kiriting.', mfaCode: 'Kod', mfaBtn: 'Tasdiqlash', mfaBackup: 'Zaxira koddan foydalanish', mfaApp: 'Ilovadagi koddan foydalanish', mfaBackupLabel: 'Zaxira kod', mfaBackupHelp: 'Har bir zaxira kod faqat bir marta ishlaydi.',
   },
 };
 type TT = typeof T.ru;
@@ -181,12 +183,50 @@ function EmailSent({ t, email, onResend, onBack }: { t: TT; email: string; onRes
   );
 }
 
-type Step = 'form' | 'sent' | 'ok' | 'onb';
+type Step = 'form' | 'sent' | 'mfa' | 'ok' | 'onb';
+
+/** Второй шаг входа при включённой 2FA: код из приложения или резервный код → POST /api/auth/2fa (выдаёт сессию). */
+function MfaStep({ t, onDone, onExpired }: { t: TT; onDone(o: { result: 'ok' | 'new'; next: string }): void | Promise<void>; onExpired(x: unknown): void }) {
+  const { lang } = usePrefs();
+  const [backup, setBackup] = useState(false);
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code.trim()) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await onDone(await api.post<{ result: 'ok' | 'new'; next: string }>('/auth/2fa', { code: code.trim() }));
+    } catch (x) {
+      const c = x instanceof ApiErr ? x.code : '';
+      if (c === 'mfa_expired') { onExpired(x); return; }
+      if (c !== 'code_invalid' && c !== 'rate_limited') console.error('2fa step', x);
+      setErr(errText(x, lang));
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="card-b col g6" onSubmit={submit} noValidate>
+      <div className="col g2"><h1 className="t24 fw7">{t.mfaTitle}</h1><p className="muted">{t.mfaText}</p></div>
+      <div className="field">
+        <label className="label" htmlFor="mfa-code">{backup ? t.mfaBackupLabel : t.mfaCode}</label>
+        <input id="mfa-code" className={(backup ? 'input' : 'input mono') + (err ? ' is-error' : '')} value={code} autoFocus autoComplete="one-time-code" maxLength={backup ? 16 : 6}
+          inputMode={backup ? 'text' : 'numeric'} placeholder={backup ? 'xxxx-xxxx' : '000000'} style={{ fontSize: 16, height: 46 }}
+          onChange={(e) => { setCode(backup ? e.target.value : e.target.value.replace(/\D/g, '')); setErr(''); }} aria-invalid={!!err} aria-describedby="mfa-h" />
+        {err ? <p className="ferr" id="mfa-h" role="alert"><I n="alert" s={12} />{err}</p> : <p className="help" id="mfa-h">{backup ? t.mfaBackupHelp : ''}</p>}
+      </div>
+      <button type="submit" className="btn btn-primary btn-lg w100" disabled={busy || !code.trim()}>{busy && <I n="loader" className="spin" />}{t.mfaBtn}</button>
+      <button type="button" className="btn btn-ghost" onClick={() => { setBackup(!backup); setCode(''); setErr(''); }}>{backup ? t.mfaApp : t.mfaBackup}</button>
+    </form>
+  );
+}
 
 export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const t = useT(T);
   const { lang } = usePrefs();
-  const { me, loading, config, setMe } = useAuth();
+  const { me, loading, config, setMe, refresh } = useAuth();
   const [params] = useSearchParams();
   const nav = useNavigate();
   const next = safeNext(params.get('next'));
@@ -269,8 +309,9 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
     setBusy(true);
     try {
       const body = { phone: '998' + digits, password, ...(signup ? { consent: true, lang } : {}) };
-      const m = await api.post<Me>(signup ? '/auth/register' : '/auth/login', body);
-      if (signup) { setStep('ok'); setMe(m); }
+      const m = await api.post<Me | { mfa: true }>(signup ? '/auth/register' : '/auth/login', body);
+      if ('mfa' in m) setStep('mfa');
+      else if (signup) { setStep('ok'); setMe(m); }
       else { setMe(m); nav(next, { replace: true }); }
     } catch (x) {
       const code = x instanceof ApiErr ? x.code : '';
@@ -382,13 +423,16 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
       {step === 'sent' && <EmailSent t={t} email={email.trim()} onBack={() => setStep('form')}
         onResend={async () => { try { await sendLink(); } catch (x) { console.error('magic link resend', x); setEmailErr(errText(x, lang)); setStep('form'); } }} />}
 
+      {step === 'mfa' && <MfaStep t={t} onExpired={() => { setPassword(''); setFormErr(errText(new ApiErr(404, 'mfa_expired'), lang)); setStep('form'); }}
+        onDone={async (o) => { await refresh(); nav(safeNext(o.next) !== '/app' ? safeNext(o.next) : next, { replace: true }); }} />}
+
       {step === 'ok' && <Created t={t} onContinue={() => setStep('onb')} />}
       {step === 'onb' && me && <Onboarding next={next} me={me} />}
     </AuthShell>
   );
 }
 
-type CbStep = 'busy' | 'error' | 'pending' | 'ok' | 'onb';
+type CbStep = 'busy' | 'error' | 'pending' | 'mfa' | 'ok' | 'onb';
 
 /**
  * /auth/google|telegram?result=new|pending или error=…  — после редиректа сервера;
@@ -420,6 +464,7 @@ export function AuthCallback() {
     const to = safeNext(o.next);
     setNext(to);
     if (o.result === 'linked') { nav('/app/settings?linked=' + provider, { replace: true }); return; }
+    if (o.result === 'mfa') { setStep('mfa'); return; }
     if (o.result === 'pending') {
       setPending(await api.get<{ provider: string; label: string }>('/auth/pending'));
       setStep('pending');
@@ -443,7 +488,7 @@ export function AuthCallback() {
         const e = params.get('error');
         if (e) throw new ApiErr(400, e);
         const r = params.get('result');
-        if (r !== 'new' && r !== 'pending') throw new ApiErr(400, 'state_invalid');
+        if (r !== 'new' && r !== 'pending' && r !== 'mfa') throw new ApiErr(400, 'state_invalid');
         await handle({ result: r, next: params.get('next') || '/app' });
       } else {
         throw new ApiErr(404, 'not_found');
@@ -497,6 +542,7 @@ export function AuthCallback() {
           <Link to="/login" replace className="btn btn-ghost">{t.toLoginBtn}</Link>
         </form>
       )}
+      {step === 'mfa' && <MfaStep t={t} onExpired={fail} onDone={async (o) => { setNext(safeNext(o.next)); await handle(o); }} />}
       {step === 'ok' && <Created t={t} onContinue={() => setStep('onb')} />}
       {step === 'onb' && me && <Onboarding next={next} me={me} />}
     </AuthShell>

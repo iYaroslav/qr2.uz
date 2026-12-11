@@ -47,6 +47,12 @@ const M: Record<string, [string, string]> = {
   already_linked: ['Эта почта уже привязана.', 'Bu pochta allaqachon ulangan.'],
   last_identity: ['Нельзя отвязать последний способ входа.', 'Oxirgi kirish usulini uzib bo‘lmaydi.'],
   user_blocked: ['Аккаунт заблокирован. Напишите в поддержку: support@qr2.uz.', 'Akkaunt bloklangan. Qo‘llab-quvvatlashga yozing: support@qr2.uz.'],
+  code_invalid: ['Неверный код. Проверьте код в приложении или введите резервный.', 'Kod noto‘g‘ri. Ilovadagi kodni tekshiring yoki zaxira kodni kiriting.'],
+  mfa_expired: ['Время на ввод кода истекло. Войдите заново.', 'Kod kiritish vaqti tugadi. Qaytadan kiring.'],
+  mfa_already_set: ['Двухфакторная защита уже включена.', 'Ikki bosqichli himoya allaqachon yoqilgan.'],
+  mfa_not_set: ['Двухфакторная защита не включена.', 'Ikki bosqichli himoya yoqilmagan.'],
+  mfa_not_started: ['Сначала получите ключ: начните настройку заново.', 'Avval kalitni oling: sozlashni qaytadan boshlang.'],
+  mfa_key_missing: ['Двухфакторная защита сейчас недоступна на сервере.', 'Ikki bosqichli himoya hozir serverda mavjud emas.'],
   no_password: ['Пароль не задан — вы входите другим способом.', 'Parol o‘rnatilmagan — siz boshqa usul bilan kirasiz.'],
 };
 
