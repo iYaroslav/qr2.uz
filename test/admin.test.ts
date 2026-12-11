@@ -143,7 +143,7 @@ describe('админка на отдельном хосте', () => {
     expect((await h.adminReq('GET', '/')).status).toBe(403);
   });
 
-  it('cookie сайта не открывает админку и наоборот; cookie админки — host-only __Host-, Strict, 12 ч', async () => {
+  it('cookie сайта не открывает админку и наоборот; cookie админки — host-only __Host-, Strict, сутки', async () => {
     const h = harness();
     const me = await h.register();
     await h.deps.db.update(users).set({ isAdmin: true }).where(eq(users.id, me.user.id));
@@ -154,14 +154,14 @@ describe('админка на отдельном хосте', () => {
     const set = res.headers.get('set-cookie') || '';
     expect(set).toMatch(/^__Host-qr2_admin=/);
     expect(set).toMatch(/SameSite=Strict/i);
-    expect(set).toMatch(/Max-Age=43200/i);
+    expect(set).toMatch(/Max-Age=86400/i);
     expect(set).toMatch(/HttpOnly/i);
     expect(set).not.toMatch(/Domain=/i);
     const token = /^__Host-qr2_admin=([^;]+)/.exec(set)?.[1];
     // токен админки под именем cookie кабинета на qr2.uz не работает
     expect((await h.json('GET', '/api/me', undefined, { cookie: `qr2_sid=${token}` })).status).toBe(401);
     const row = await h.deps.db.select().from(sessions).where(eq(sessions.kind, 'admin')).get();
-    expect(row && row.expiresAt - row.createdAt).toBe(12 * 3600);
+    expect(row && row.expiresAt - row.createdAt).toBe(24 * 3600);
   });
 
   it('не-админ не входит в админку (как неверный пароль); снятый флаг админа — 403', async () => {
@@ -284,14 +284,25 @@ describe('2FA админа', () => {
     expect((await h.admin('POST', '/api/admin/2fa/verify', { code: await totp(a.secret, nowSec() + 30) })).status).toBe(200);
   });
 
-  it('подтверждение 2FA действует 12 часов', async () => {
+  it('подтверждение 2FA истекает после суток без активности', async () => {
     const h = harness();
     await adminReady(h);
     expect((await h.admin('GET', '/api/admin/summary')).status).toBe(200);
-    await h.deps.db.update(sessions).set({ mfaAt: nowSec() - 12 * 3600 - 1 }).where(eq(sessions.kind, 'admin'));
+    await h.deps.db.update(sessions).set({ mfaAt: nowSec() - 24 * 3600 - 1, expiresAt: nowSec() + 60 }).where(eq(sessions.kind, 'admin'));
     const r = await h.admin('GET', '/api/admin/summary');
     expect(r.status).toBe(403);
     expect(r.body.error).toBe('mfa_required');
+  });
+
+  it('активность продлевает сессию админки и 2FA ещё на сутки', async () => {
+    const h = harness();
+    await adminReady(h);
+    const old = nowSec() - 20 * 3600;
+    await h.deps.db.update(sessions).set({ mfaAt: old, expiresAt: old + 24 * 3600 }).where(eq(sessions.kind, 'admin'));
+    expect((await h.admin('GET', '/api/admin/summary')).status).toBe(200);
+    const row = await h.deps.db.select().from(sessions).where(eq(sessions.kind, 'admin')).get();
+    expect(row!.mfaAt).toBeGreaterThan(nowSec() - 60);
+    expect(row!.expiresAt).toBeGreaterThan(nowSec() + 24 * 3600 - 60);
   });
 
   it('без ADMIN_TOTP_KEY настройка 2FA недоступна (503)', async () => {

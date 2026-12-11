@@ -10,8 +10,10 @@ import { ApiError, type AppEnv, type C } from '../http';
 
 export const SESSION_COOKIE = 'qr2_sid';
 const TTL = 30 * 86400;
-/** Сессия админки: 12 часов без продления, своя host-only cookie (на https — с префиксом __Host-). */
-export const ADMIN_TTL = 12 * 3600;
+/** Сессия админки: истекает после суток без активности, своя host-only cookie (на https — с префиксом __Host-). */
+export const ADMIN_TTL = 24 * 3600;
+/** Как часто продлевать сессию админки (и подтверждение 2FA) при активности. */
+const ADMIN_TOUCH_EVERY = 300;
 const LAST_SEEN_EVERY = 3600;
 
 type Kind = 'site' | 'admin';
@@ -63,7 +65,14 @@ export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
       c.set('user', row.user);
       c.set('sessionId', id);
       c.set('mfaAt', row.mfaAt);
-      // скользящее продление — только для кабинета; сессия админки живёт 12 часов
+      // админка: сутки без активности — выход; пока админ активен, продлеваются и сессия, и подтверждение 2FA
+      if (kind === 'admin' && now - (row.expiresAt - ADMIN_TTL) >= ADMIN_TOUCH_EVERY) {
+        const mfaLive = row.mfaAt !== null && now - row.mfaAt < ADMIN_TTL;
+        await c.env.db.update(sessions).set(mfaLive ? { expiresAt: now + ADMIN_TTL, mfaAt: now } : { expiresAt: now + ADMIN_TTL }).where(eq(sessions.id, id));
+        if (mfaLive) c.set('mfaAt', now);
+        setCookie(c, cookieName(c), token, { httpOnly: true, secure: c.env.secureCookies, sameSite: 'Strict', path: '/', maxAge: ADMIN_TTL });
+      }
+      // скользящее продление кабинета
       if (kind === 'site' && row.expiresAt - now < TTL / 2) {
         await c.env.db.update(sessions).set({ expiresAt: now + TTL }).where(eq(sessions.id, id));
         setCookie(c, SESSION_COOKIE, token, { httpOnly: true, secure: c.env.secureCookies, sameSite: 'Lax', path: '/', maxAge: TTL });

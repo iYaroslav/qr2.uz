@@ -36,7 +36,7 @@ import { PLAN_IDS, isPlanId } from '../../shared/plans';
 import type { DB } from '../deps';
 
 /** Повторный ввод кода 2FA — через 12 часов (совпадает со сроком сессии админки). */
-export const MFA_TTL = 12 * 3600;
+export const MFA_TTL = 24 * 3600; // продлевается при активности (lib/session.ts)
 /** 5 неверных кодов подряд — блокировка ввода на 15 минут. */
 export const MFA_MAX_FAILS = 5;
 export const MFA_LOCK = 15 * 60;
