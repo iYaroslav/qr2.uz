@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiErr, type AppConfig, type Me } from './api';
+import { usePrefs } from './prefs';
 
 interface AuthCtx {
   me: Me | null;
@@ -17,6 +18,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState<AppConfig | null>(null);
+  const { setLang } = usePrefs();
+  // Язык профиля применяется сразу, как пришёл /api/me (и при входе на другом устройстве).
+  const profileLang = me?.user.lang;
+  useEffect(() => { if (profileLang === 'ru' || profileLang === 'uz') setLang(profileLang); }, [profileLang, setLang]);
 
   const refresh = useCallback(async () => {
     try {

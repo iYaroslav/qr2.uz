@@ -263,6 +263,14 @@ describe('аккаунт и оплата', () => {
     expect((await h.req('GET', '/to-delete')).status).toBe(404);
   });
 
+  it('язык профиля: PATCH /api/me сохраняет uz/ru, мусор сводится к ru', async () => {
+    const h = harness();
+    await h.register();
+    expect((await h.json('PATCH', '/api/me', { lang: 'uz' })).body.user.lang).toBe('uz');
+    expect((await h.json('GET', '/api/me')).body.user.lang).toBe('uz');
+    expect((await h.json('PATCH', '/api/me', { lang: 'xx' })).body.user.lang).toBe('ru');
+  });
+
   it('удаление аккаунта со счетами: счета и подписки остаются 5 лет, пользователь псевдонимизирован', async () => {
     const h = harness();
     const me = await h.register();

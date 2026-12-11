@@ -8,7 +8,6 @@ import { api, type LinksPage } from '../lib/api';
 import { fmtPhone, fmtNum, userLabel } from '../lib/format';
 import { I, Logo, Menu, MenuItem, MenuSep } from './ui';
 import { Toasts } from '../lib/toast';
-import { ThemeSeg } from './Public';
 
 export type NavKey = 'dashboard' | 'links' | 'qr' | 'pages' | 'domains' | 'billing' | 'settings';
 
@@ -154,7 +153,7 @@ function CommandSearch({ open, onClose }: { open: boolean; onClose(): void }) {
 
 function Drawer({ open, onClose, active }: { open: boolean; onClose(): void; active: NavKey }) {
   const t = useT(TT);
-  const { lang, toggleLang } = usePrefs();
+  const { lang } = usePrefs();
   const u = useUsage();
   return (
     <D.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -168,7 +167,6 @@ function Drawer({ open, onClose, active }: { open: boolean; onClose(): void; act
             ))}
             <div className="hr" style={{ margin: '12px 0' }} />
             <div className="col g2"><div className="row between t12"><span>{t.usageTitle}</span><span className="tnum fw5">{fmtNum(u.used)} / {fmtNum(u.max)}</span></div><div className="progress"><span style={{ width: u.pct + '%' }} /></div></div>
-            <button type="button" className="btn btn-outline mt4" onClick={toggleLang}><I n="langs" />{t.switchLang}</button>
           </D.Content>
         </D.Overlay>
       </D.Portal>
@@ -178,7 +176,6 @@ function Drawer({ open, onClose, active }: { open: boolean; onClose(): void; act
 
 function Topbar({ onSearch, onMenu }: { onSearch(): void; onMenu(): void }) {
   const t = useT(TT);
-  const { toggleLang } = usePrefs();
   const me = useMe();
   const { logout } = useAuth();
   const nav = useNavigate();
@@ -193,8 +190,6 @@ function Topbar({ onSearch, onMenu }: { onSearch(): void; onMenu(): void }) {
         <Link to="/app/billing" className={'badge tnum dk dk-lg ' + (u.level === 'full' ? 'b-err' : u.level === 'warn' ? 'b-warn' : 'b-out')} title={t.usageTitle}><I n="link" s={12} /><span className="tnum">{t.usage(fmtNum(u.used), fmtNum(u.max))}</span></Link>
         <Link to="/app/links/new" className="btn btn-primary btn-sm dk"><I n="plus" />{t.create}</Link>
         <span className="vr dk" style={{ margin: '12px 4px' }} />
-        <button type="button" className="btn btn-ghost btn-sm dk tap" onClick={toggleLang} aria-label={t.langAria}><I n="langs" /><span className="mono">{t.langCode}</span></button>
-        <ThemeSeg />
         <Menu width={280} trigger={
           <button type="button" className="btn btn-ghost btn-sm tap" style={{ padding: '0 4px' }} aria-label={t.profile}><span className="avatar">{initials(me.user.name, me.user.phone ?? (me.user.email ?? '?').slice(0, 1).toUpperCase())}</span><I n="chev-d" s={12} className="dk muted" /></button>
         }>
